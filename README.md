@@ -29,6 +29,13 @@
 
 Este proyecto es una plataforma web que centraliza la operación diaria de un restaurante: desde que un cliente se sienta en una mesa hasta que paga y recibe su factura. Cada acción (abrir una mesa, tomar un pedido, anular un producto, cobrar) queda **registrada y trazable**, lo que permite no solo operar con orden, sino también **analizar el negocio con datos reales**.
 
+### Estado actual
+
+- [x] Base del monorepo: web, API y contratos compartidos (`@plato/shared`).
+- [x] Panel de operación con mapa de mesas (datos en memoria / demostración).
+- [ ] Persistencia con PostgreSQL + Prisma.
+- [ ] Autenticación, pedidos, pagos y facturación.
+
 ## ❗ Problema que resuelve
 
 Muchos restaurantes pequeños y medianos operan con libretas, hojas de cálculo o sistemas aislados, lo que genera:
@@ -43,34 +50,40 @@ Esta aplicación busca resolverlo con **un único sistema que registra todo y co
 ## ✨ Características principales
 
 ### 🪑 Gestión de mesas
+
 - Mapa/listado de mesas con estados: `libre`, `ocupada`, `por cobrar`, `reservada`, `fuera de servicio`.
 - Apertura y cierre de mesa con registro de hora y responsable.
 - Traslado de pedidos entre mesas y unión/división de cuentas.
 
 ### 🧾 Control de pedidos
+
 - Creación de pedidos por mesa, con productos, cantidades y notas especiales.
 - Estados del pedido: `pendiente` → `en preparación` → `listo` → `entregado` → `cobrado`.
 - Anulaciones y cambios con **motivo obligatorio** y registro de quién los hizo.
 - Vista para cocina/barra con los pedidos en curso.
 
 ### 💳 Pagos
+
 - Múltiples métodos de pago: efectivo, tarjeta, transferencia, pago mixto.
 - División de cuenta (por persona o por producto).
 - Propinas, descuentos y cortesías con control de autorización.
 - Apertura y cierre de caja con arqueo y diferencias.
 
 ### 🧮 Facturación
+
 - Generación de facturas/comprobantes por cada venta.
 - Numeración consecutiva y desglose de impuestos configurable.
 - Exportación a PDF y envío por correo.
-- *(Opcional / futuro)* Integración con facturación electrónica según la normativa del país.
+- _(Opcional / futuro)_ Integración con facturación electrónica según la normativa del país.
 
 ### 🗂️ Histórico
+
 - Registro completo e inmutable de ventas, pedidos, pagos y anulaciones.
 - Búsqueda y filtros por fecha, mesa, mesero, método de pago, estado, etc.
 - Bitácora de auditoría: quién hizo qué y cuándo.
 
 ### 📊 Data y analítica
+
 - Ventas por día, semana, mes y rango personalizado.
 - Productos más y menos vendidos.
 - Ticket promedio, rotación de mesas y tiempos de atención.
@@ -80,18 +93,19 @@ Esta aplicación busca resolverlo con **un único sistema que registra todo y co
 - Exportación de reportes (CSV / Excel / PDF).
 
 ### 📦 Catálogo
+
 - Productos y categorías, precios, disponibilidad y variantes/adicionales.
-- *(Futuro)* Inventario e insumos con recetas.
+- _(Futuro)_ Inventario e insumos con recetas.
 
 ## 👥 Roles y permisos
 
-| Rol | Qué puede hacer |
-|---|---|
+| Rol                       | Qué puede hacer                                                       |
+| ------------------------- | --------------------------------------------------------------------- |
 | **Administrador / Dueño** | Acceso total: configuración, reportes, usuarios, catálogo, auditoría. |
-| **Gerente / Supervisor** | Autorizar anulaciones y descuentos, cierres de caja, ver reportes. |
-| **Cajero** | Cobrar, facturar, abrir y cerrar caja. |
-| **Mesero** | Abrir mesas, tomar pedidos, solicitar la cuenta. |
-| **Cocina / Barra** | Ver y actualizar el estado de los pedidos en preparación. |
+| **Gerente / Supervisor**  | Autorizar anulaciones y descuentos, cierres de caja, ver reportes.    |
+| **Cajero**                | Cobrar, facturar, abrir y cerrar caja.                                |
+| **Mesero**                | Abrir mesas, tomar pedidos, solicitar la cuenta.                      |
+| **Cocina / Barra**        | Ver y actualizar el estado de los pedidos en preparación.             |
 
 > Los permisos deben ser configurables y toda acción sensible requiere registro de usuario y marca de tiempo.
 
@@ -105,19 +119,22 @@ Cliente llega → Mesero abre mesa → Toma pedido → Cocina/Barra prepara
 
 ## 🏗️ Arquitectura y stack tecnológico
 
-> ⚠️ **Por definir.** Propuesta inicial (ajustar según decisiones del proyecto):
+| Capa                  | Tecnología                                            |
+| --------------------- | ----------------------------------------------------- |
+| Repositorio           | Monorepo con pnpm workspaces                          |
+| Frontend              | Next.js 16 (App Router) + TypeScript + Tailwind CSS 4 |
+| Backend               | Node.js + Express 5 + TypeScript                      |
+| Contratos compartidos | `@plato/shared` (tipos + esquemas Zod)                |
+| Base de datos         | PostgreSQL 17 (Docker Compose)                        |
+| ORM                   | Prisma — pendiente (fase 2)                           |
+| Autenticación         | JWT + control de roles (RBAC) — pendiente             |
+| Tiempo real           | WebSockets — pendiente (fase 5)                       |
+| Reportes / gráficas   | Por definir (fase 4)                                  |
+| Pruebas               | Por definir                                           |
+| Calidad               | TypeScript estricto + Prettier                        |
 
-| Capa | Opción sugerida |
-|---|---|
-| Frontend | React / Next.js + TypeScript |
-| Backend | Node.js (NestJS / Express) + TypeScript |
-| Base de datos | PostgreSQL |
-| ORM | Prisma / TypeORM |
-| Autenticación | JWT + control de roles (RBAC) |
-| Tiempo real | WebSockets (para mesas y cocina) |
-| Reportes / gráficas | Chart.js / Recharts |
-| Contenedores | Docker + Docker Compose |
-| Pruebas | Jest / Vitest + Playwright |
+> Las decisiones completas y los siguientes pasos están documentados en
+> [`docs/architecture.md`](docs/architecture.md).
 
 ## 🗃️ Modelo de datos (resumen)
 
@@ -142,61 +159,98 @@ Usuario 1───* Pedido / Pago / Auditoría
 
 ## 🚀 Instalación
 
-> Los comandos dependen del stack final. Ejemplo con Node.js + PostgreSQL:
+Requisitos: Node.js 22+ y pnpm 10+.
 
 ```bash
 # 1. Clonar el repositorio
-git clone https://github.com/<tu-usuario>/<nombre-del-proyecto>.git
-cd <nombre-del-proyecto>
+git clone https://github.com/davidCV15/Plato.git
+cd Plato
 
-# 2. Instalar dependencias
-npm install
+# 2. Instalar dependencias (una sola vez para todo el monorepo)
+pnpm install
 
 # 3. Configurar variables de entorno
-cp .env.example .env
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
 
-# 4. Levantar la base de datos (opcional, con Docker)
-docker compose up -d
-
-# 5. Ejecutar migraciones y datos iniciales
-npm run db:migrate
-npm run db:seed
-
-# 6. Iniciar en modo desarrollo
-npm run dev
+# 4. Levantar web y API en modo desarrollo
+pnpm dev
 ```
+
+- Web: http://localhost:3000
+- API: http://localhost:4000
+- Health: http://localhost:4000/health
+
+### Base de datos (opcional por ahora)
+
+La API todavía usa datos en memoria. Cuando se implemente Prisma/PostgreSQL:
+
+```bash
+docker compose up -d   # PostgreSQL en :5432 y Adminer en :8080
+pnpm --filter @plato/api db:migrate
+pnpm --filter @plato/api db:seed
+```
+
+### Scripts útiles
+
+| Comando          | Qué hace                                   |
+| ---------------- | ------------------------------------------ |
+| `pnpm dev`       | Web + API + watch de contratos compartidos |
+| `pnpm dev:web`   | Solo la web                                |
+| `pnpm dev:api`   | Solo la API                                |
+| `pnpm build`     | Compila shared, API y web                  |
+| `pnpm typecheck` | Verifica tipos en todo el monorepo         |
+| `pnpm format`    | Formatea con Prettier                      |
 
 ## 🔐 Variables de entorno
 
+Cada aplicación tiene su propio archivo de ejemplo:
+
+| Archivo                 | Variables                                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `apps/api/.env.example` | `NODE_ENV`, `PORT`, `CORS_ORIGIN`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `INVOICE_PREFIX`, `TAX_RATE` |
+| `apps/web/.env.example` | `API_URL` (URL del servidor de la API)                                                                          |
+| `.env.example` (raíz)   | Credenciales de PostgreSQL para Docker Compose                                                                  |
+
+Ejemplo para la API:
+
 ```env
-# Aplicación
-PORT=3000
 NODE_ENV=development
-
-# Base de datos
-DATABASE_URL=postgresql://usuario:clave@localhost:5432/restaurante
-
-# Autenticación
-JWT_SECRET=cambia-esto
+PORT=4000
+CORS_ORIGIN=http://localhost:3000
+DATABASE_URL=postgresql://plato:plato@localhost:5432/plato
+JWT_SECRET=cambia-esto-en-produccion
 JWT_EXPIRES_IN=8h
-
-# Facturación
 INVOICE_PREFIX=FAC
 TAX_RATE=0.19
 ```
+
+> Nunca subas los archivos `.env` reales al repositorio.
 
 ## 📁 Estructura del proyecto
 
 ```text
 .
 ├── apps/
-│   ├── web/            # Frontend
-│   └── api/            # Backend
+│   ├── api/                  # API Express 5 (TypeScript)
+│   │   └── src/
+│   │       ├── data/         # Datos temporales en memoria (fase 1)
+│   │       ├── lib/          # Utilidades (errores HTTP)
+│   │       ├── middleware/   # Manejo de errores y 404
+│   │       └── routes/       # Endpoints /api/v1
+│   └── web/                  # Panel Next.js 16 (App Router)
+│       └── src/
+│           ├── app/          # Layout y páginas
+│           ├── components/   # UI (mesas, indicadores, header)
+│           └── lib/          # Cliente API, formato y datos demo
 ├── packages/
-│   └── shared/         # Tipos y utilidades compartidas
-├── docs/               # Documentación y diagramas
-├── docker-compose.yml
-├── .env.example
+│   └── shared/               # Tipos, esquemas Zod y etiquetas
+│       └── src/
+├── docs/
+│   └── architecture.md       # Decisiones y siguientes pasos
+├── docker-compose.yml        # PostgreSQL + Adminer
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
 └── README.md
 ```
 
