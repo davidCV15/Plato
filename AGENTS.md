@@ -62,13 +62,13 @@ API y web importan `dist/` de `@plato/shared`, no su código fuente. Por eso:
 
 ## Varios agentes a la vez
 
-- **Un agente por worktree**, ramas `agente/*` o `feature/*` desde `desarrollo`.
+- **Un agente por worktree**, ramas `agente/*` o `feature/*` desde `Hd_dev`.
 - **Máximo 4 workers simultáneos** (ver `docs/reglas/varios-agentes.md`).
 - **Un solo agente usa el navegador** a la vez; los otros: `pnpm typecheck && pnpm build`.
 - **Tope 10 min** sin entregar → se lee su terminal y se destraba o relanza.
 - **Revisor crítico** aparte: lee diff completo, corre typecheck/build, reporta en forma fija; no corrige.
 - **Cierre atómico** (`/cerrar-cambio`): nota de historia + regla de área + prueba que falla con código anterior, todo en un commit.
-- **PR hacia `desarrollo`**; no une ni hace push a `integracion`/`produccion`/`main`/`master` (bloqueado por hook).
+- **PR hacia `Hd_dev`**; no une ni hace push a `integracion`/`produccion`/`main`/`master` (bloqueado por hook).
 
 ## Estructura de la documentación
 

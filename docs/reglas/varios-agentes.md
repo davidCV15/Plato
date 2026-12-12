@@ -12,7 +12,7 @@
 - **Tras reinicio de Orca/equipo**: `orca orchestration worker-list` muestra `abandoned`; relanzar la misma tarea en el mismo worktree (el trabajo sin commit sigue ahí).
 
 ## Coordinador
-- El coordinador corre en el repo principal (rama `desarrollo`).
+- El coordinador corre en el repo principal (rama `Hd_dev`).
 - Lanza workers con `orca orchestration worker-start --environment local --agent opencode --worktree new-child --name <nombre> --spec-file <spec.md>`.
 - Recoge resultados con `orca orchestration worker-read --dispatch <dispatch_id>`.
 - Envía correcciones al autor con `orca orchestration send --to dispatch:<dispatch_id> --subject "prueba" --body "..."`.

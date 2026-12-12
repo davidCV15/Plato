@@ -52,12 +52,12 @@ class Push(unittest.TestCase):
             d = repo_en(rama)
             self.assertIsNotNone(bloqueos.motivo('git push', cwd=d))
             self.assertIsNotNone(bloqueos.motivo('git push origin', cwd=d))
-        self.assertIsNone(bloqueos.motivo('git push', cwd=repo_en('desarrollo')))
+        self.assertIsNone(bloqueos.motivo('git push', cwd=repo_en('Hd_dev')))
 
-    def test_push_a_desarrollo_y_ramas_de_agente_pasa(self):
-        for c in ['git push origin desarrollo', 'git push -q origin desarrollo',
+    def test_push_a_Hd_dev_y_ramas_de_agente_pasa(self):
+        for c in ['git push origin Hd_dev', 'git push -q origin Hd_dev',
                   'git push origin agente/arreglo-firma', 'git push -u origin HEAD:agente/produccion-ui',
-                  'git push origin feature/nueva-funcionalidad']:
+                  'git push origin feature/Hd_dev/nueva-funcionalidad']:
             self.assertIsNone(bloqueos.motivo(c), c)
 
     def test_el_programa_sale_con_2(self):
@@ -74,7 +74,7 @@ class MergeDePR(unittest.TestCase):
         self.assertEqual(correr('gh pr merge 5').returncode, 2)
 
     def test_ver_y_crear_pr_pasa(self):
-        for c in ['gh pr view 12', 'gh pr create --base desarrollo --title x --body y', 'gh pr list']:
+        for c in ['gh pr view 12', 'gh pr create --base Hd_dev --title x --body y', 'gh pr list']:
             self.assertIsNone(bloqueos.motivo(c), c)
 
 
@@ -101,7 +101,7 @@ class Produccion(unittest.TestCase):
 
 class Commits(unittest.TestCase):
     def test_coautor_bot_se_bloquea(self):
-        d = repo_en('desarrollo')
+        d = repo_en('Hd_dev')
         for c in ['git commit -m "fix: x" -m "Co-Authored-By: Claude <noreply@anthropic.com>"',
                   'git commit -m "feat: y\n\nCo-authored-by: github-actions[bot] <x@users.noreply.github.com>"',
                   'git commit -F msg.txt']:
@@ -110,7 +110,7 @@ class Commits(unittest.TestCase):
         self.assertEqual(correr('git commit -m "Co-Authored-By: Codex <bot@example.com>"', cwd=d).returncode, 2)
 
     def test_coautor_persona_y_commit_normal_pasan(self):
-        d = repo_en('desarrollo')
+        d = repo_en('Hd_dev')
         escribir(d, 'src/a.ts', 'export const url = process.env.DATABASE_URL\n')
         for c in ['git commit -m "fix(formularios): guardar al salir"',
                   'git commit -m "feat: x" -m "Co-Authored-By: Ana Pérez <ana@empresa.com>"',
@@ -118,18 +118,18 @@ class Commits(unittest.TestCase):
             self.assertIsNone(bloqueos.motivo(c, cwd=d), c)
 
     def test_archivo_env_y_clave_escrita_se_bloquean(self):
-        d = repo_en('desarrollo')
+        d = repo_en('Hd_dev')
         escribir(d, 'backend/.env', 'DB=1\n')
         self.assertIn('archivo .env', bloqueos.motivo('git add -A && git commit -m "x"', cwd=d))
-        d = repo_en('desarrollo')
+        d = repo_en('Hd_dev')
         escribir(d, 'src/config.ts', 'const key = "AKIAABCDEFGHIJKLMNOP"\n')
         self.assertIn('clave', bloqueos.motivo('git commit -am "x"', cwd=d))
         self.assertEqual(correr('git commit -m "x"', cwd=d).returncode, 2)
 
     def test_env_example_y_lectura_del_entorno_pasan(self):
-        d = repo_en('desarrollo')
+        d = repo_en('Hd_dev')
         escribir(d, '.env.example', 'JWT_SECRET=cambia-esto-por-una-clave-larga\n')
-        escribir(d, 'apps/api/.env.example', 'DATABASE_URL=postgresql://localhost/app\n')
+        escribir(d, 'backend/.env.example', 'DATABASE_URL=postgresql://localhost/app\n')
         escribir(d, 'src/db.ts', 'const DATABASE_URL = process.env.DATABASE_URL ?? "postgresql://localhost/app"\n')
         self.assertIsNone(bloqueos.motivo('git commit -am "x"', cwd=d))
 

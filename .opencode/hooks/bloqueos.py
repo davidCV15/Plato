@@ -27,9 +27,9 @@ import sys
 
 # Adaptar estas constantes al repo.
 RAMAS_PROTEGIDAS = {'integracion', 'produccion', 'main', 'master'}
-RAMA_DE_TRABAJO = 'desarrollo'
+RAMA_DE_TRABAJO = 'Hd_dev'
 BASE_DE_PRODUCCION = re.compile(r'rds\.amazonaws\.com|produccion\.ejemplo\.internal', re.I)
-ENV_PERMITIDOS = {'.env.example', 'env.example', 'apps/api/.env.example', 'apps/web/.env.example'}
+ENV_PERMITIDOS = {'.env.example', 'env.example', 'backend/.env.example', 'frontend/.env.example'}
 
 SOLO_LECTURA = re.compile(r'default_transaction_read_only\s*=\s*on', re.I)
 REABRE_ESCRITURA = re.compile(
