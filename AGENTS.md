@@ -9,7 +9,7 @@ Monorepo pnpm (Node >=22) para **Plato**, gestión integral de restaurantes.
 - `packages/shared` — `@plato/shared`: tipos, esquemas Zod y etiquetas compartidas. Se compila a `dist/` (CommonJS); `dist/` no se commitea.
 - `docs/architecture.md` — decisiones técnicas y roadmap. El `README.md` es la especificación del producto.
 
-Estado actual: **sin base de datos ni tests**. La API usa datos en memoria (`backend/src/data/mesas.ts`) y la web tiene un respaldo duplicado (`frontend/src/lib/demo-data.ts`). Si cambias mesas/estados, actualiza ambos lados hasta que exista persistencia.
+Estado actual: **MVP backend completo** (Fase 1). Prisma 5.22.0 + PostgreSQL schema implementado con 14 modelos y 8 enums. Seed con 8 usuarios, 6 categorías, 24 productos, 10 mesas. API usa Prisma (no datos en memoria). Frontend aún usa demo-data como fallback. Sin tests.
 
 ## Comandos
 
@@ -23,6 +23,14 @@ pnpm typecheck      # tsc en los 3 paquetes
 pnpm format         # Prettier (no hay ESLint)
 pnpm start:frontend # requiere pnpm build previo
 pnpm start:backend  # requiere pnpm build previo
+
+# Prisma (backend)
+pnpm --filter @plato/backend prisma:generate   # genera cliente
+pnpm --filter @plato/backend prisma:migrate    # migraciones dev
+pnpm --filter @plato/backend prisma:migrate:deploy # migraciones prod
+pnpm --filter @plato/backend prisma:seed       # seed datos demo
+pnpm --filter @plato/backend prisma:studio     # GUI BD
+pnpm --filter @plato/backend db:reset          # reset BD (cuidado)
 ```
 
 Verificación mínima antes de cerrar un cambio: `pnpm typecheck` y `pnpm build` (ambos deben pasar). No hay runner de tests; no inventes uno sin pedirlo.
@@ -42,7 +50,7 @@ API y web importan `dist/` de `@plato/shared`, no su código fuente. Por eso:
 - Sin `.env`, los defaults funcionan: API en `:4000` y web apuntando a `http://localhost:4000`.
 - `CORS_ORIGIN` de la API debe incluir el origen de la web (`http://localhost:3000`); acepta lista separada por comas.
 - La web consulta la API del lado del servidor (`API_URL`) con timeout de 2.5 s y **cae a datos demo si falla**. Ver el aviso "datos de demostración" es comportamiento esperado, no un bug. La página es `force-dynamic`.
-- No hay Docker ni PostgreSQL corriendo por defecto; `docker-compose.yml` (Postgres 17 + Adminer) es para la fase de persistencia. Prisma aún no está instalado.
+- No hay Docker ni PostgreSQL corriendo por defecto; `docker-compose.yml` (Postgres 17 + Adminer) levanta la BD. Prisma 5.22.0 instalado. Comandos: `pnpm --filter @plato/backend prisma:migrate`, `prisma:seed`, `db:reset`.
 
 ## Convenciones de código
 
