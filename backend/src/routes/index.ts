@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { mesasRouter } from "./mesas.routes";
 import { authRouter } from "./auth.routes";
+import { categoriasRouter } from "./categorias.routes";
+import { productosRouter } from "./productos.routes";
 
 export const apiRouter = Router();
 
@@ -17,3 +19,5 @@ apiRouter.get("/status", (_req, res) => {
 
 apiRouter.use("/auth", authRouter);
 apiRouter.use("/mesas", mesasRouter);
+apiRouter.use("/categorias", categoriasRouter);
+apiRouter.use("/productos", productosRouter);
