@@ -1,0 +1,24 @@
+{
+  "name": "plato",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gestión integral de restaurantes: mesas, pedidos, pagos y facturación.",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @plato/shared build && pnpm -r --parallel dev",
+    "dev:frontend": "pnpm --filter @plato/shared build && pnpm --filter @plato/frontend dev",
+    "dev:backend": "pnpm --filter @plato/shared build && pnpm --filter @plato/backend dev",
+    "build": "pnpm -r build",
+    "start:frontend": "pnpm --filter @plato/frontend start",
+    "start:backend": "pnpm --filter @plato/backend start",
+    "typecheck": "pnpm -r typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
+  }
+}
