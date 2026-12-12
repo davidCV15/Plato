@@ -1,5 +1,7 @@
-import type { Mesa } from "@plato/shared";
-import { mesaEstadoLabels, type MesaEstado } from "@plato/shared";
+"use client";
+
+import type { Mesa, MesaEstado } from "@plato/shared";
+import { mesaEstadoLabels, MESA_ESTADOS } from "@plato/shared";
 
 const styles: Record<MesaEstado, { dot: string; badge: string }> = {
   libre: {
@@ -26,13 +28,31 @@ const styles: Record<MesaEstado, { dot: string; badge: string }> = {
 
 interface MesaCardProps {
   mesa: Mesa;
+  onClick?: () => void;
+  onEstadoChange?: (nuevoEstado: MesaEstado) => void;
+  onDelete?: () => void;
+  isLoading?: boolean;
 }
 
-export function MesaCard({ mesa }: MesaCardProps) {
+export function MesaCard({ mesa, onClick, onEstadoChange, onDelete, isLoading }: MesaCardProps) {
   const estado = styles[mesa.estado];
+  const isInteractive = onClick || onEstadoChange || onDelete;
+
+  const handleEstadoClick = (e: React.MouseEvent, nuevoEstado: MesaEstado) => {
+    e.stopPropagation();
+    onEstadoChange?.(nuevoEstado);
+  };
+
+  const handleDeleteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onDelete?.();
+  };
 
   return (
-    <article className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+    <article
+      className={`rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition ${isInteractive ? "hover:-translate-y-0.5 hover:shadow-md cursor-pointer" : ""} ${isLoading ? "opacity-50 pointer-events-none" : ""}`}
+      onClick={onClick}
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600">
           <span className={`size-2 rounded-full ${estado.dot}`} />
@@ -56,6 +76,37 @@ export function MesaCard({ mesa }: MesaCardProps) {
       <p className="mt-3 truncate text-xs text-stone-500">
         {mesa.mesero ? `Mesero: ${mesa.mesero}` : "Sin mesero asignado"}
       </p>
+
+      {isInteractive && (
+        <div className="mt-4 flex items-center gap-2 pt-3 border-t border-stone-100">
+          {onEstadoChange && (
+            <div className="flex-1">
+              <select
+                value={mesa.estado}
+                onChange={(e) => handleEstadoClick(e as unknown as React.MouseEvent<Element>, e.target.value as MesaEstado)}
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+              >
+                {(MESA_ESTADOS as readonly MesaEstado[]).map((estado) => (
+                  <option key={estado} value={estado}>
+                    {mesaEstadoLabels[estado]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {onDelete && (
+            <button
+              onClick={handleDeleteClick}
+              className="rounded-lg p-2 text-stone-400 hover:bg-rose-50 hover:text-rose-600 transition"
+              aria-label={`Eliminar mesa ${mesa.numero}`}
+            >
+              <svg className="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          )}
+        </div>
+      )}
     </article>
   );
 }
