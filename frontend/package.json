@@ -1,5 +1,5 @@
 {
-  "name": "@plato/web",
+  "name": "@plato/frontend",
   "version": "0.1.0",
   "private": true,
   "description": "Panel web de Plato para operar el restaurante.",

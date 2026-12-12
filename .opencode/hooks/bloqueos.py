@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bloqueos del harness para los comandos de shell del agente.
 
-Corre antes de cada comando Bash (hook PreToolUse en .claude/settings.json). Si el
+Corre antes de cada comando Bash (plugin V2 de OpenCode). Si el
 comando cae en un bloqueo, sale con 2 y el motivo en stderr: el harness no lo
 ejecuta y le devuelve el motivo al agente. Existe para poder trabajar con varios
 agentes, y sin pedir permiso por cada comando (Modo Yolo de Orca, --dangerously-skip-
@@ -16,7 +16,7 @@ permissions), sin depender de que cada agente recuerde las reglas:
   git commit` todavía no ha agregado nada.
 
 No lleva rutas personales: vale para cualquier máquina. Necesita python3 en el PATH
-(sin él el harness no bloquea nada). Pruebas: python3 .claude/hooks/test_bloqueos.py
+(sin él el harness no bloquea nada). Pruebas: python3 .opencode/hooks/test_bloqueos.py
 """
 import json
 import os
@@ -26,23 +26,23 @@ import subprocess
 import sys
 
 # Adaptar estas constantes al repo.
-RAMAS_PROTEGIDAS = {'integracion', 'produccion'}
+RAMAS_PROTEGIDAS = {'integracion', 'produccion', 'main', 'master'}
 RAMA_DE_TRABAJO = 'desarrollo'
 BASE_DE_PRODUCCION = re.compile(r'rds\.amazonaws\.com|produccion\.ejemplo\.internal', re.I)
-ENV_PERMITIDOS = {'frontend/.env.example', '.env.example', 'env.example'}
+ENV_PERMITIDOS = {'.env.example', 'env.example', 'apps/api/.env.example', 'apps/web/.env.example'}
 
 SOLO_LECTURA = re.compile(r'default_transaction_read_only\s*=\s*on', re.I)
 REABRE_ESCRITURA = re.compile(
     r'read\s+write|default_transaction_read_only\s*(=|to)\s*(off|false|0)|transaction_read_only\s*(=|to)\s*(off|false|0)', re.I)
 SEPARADORES = re.compile(r'&&|\|\||;|\||\n')
 COAUTOR_BOT = re.compile(
-    r'co-authored-by:[^\n]*(noreply@anthropic\.com|\[bot\]|github-actions|copilot|claude|codex|gemini|cursor|openai|assistant|agent)',
+    r'co-authored-by:[^\n]*(noreply@anthropic\.com|\[bot\]|github-actions|copilot|claude|codex|gemini|cursor|openai|assistant|agent|opencode)',
     re.I)
 CLAVE = re.compile(
     r'AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|'
     r'(AWS_SECRET_ACCESS_KEY|SMTP_PASS(WORD)?|JWT_SECRET|API_KEY|DATABASE_URL)\s*[:=]\s*["\']?[A-Za-z0-9+/_.:@-]{12,}')
 LECTURA_DEL_ENTORNO = re.compile(r'\$\{|process\.env|os\.environ|getenv')
-SIN_REVISAR = ('.claude/hooks/', 'docs/')
+SIN_REVISAR = ('.opencode/hooks/', 'docs/')
 
 
 def segmentos(comando):
@@ -209,7 +209,7 @@ def main():
     comando = (entrada.get('tool_input') or {}).get('command') or ''
     m = motivo(comando, entrada.get('cwd') or '.')
     if m:
-        print(f'BLOQUEADO por .claude/hooks/bloqueos.py: {m}', file=sys.stderr)
+        print(f'BLOQUEADO por .opencode/hooks/bloqueos.py: {m}', file=sys.stderr)
         return 2
     return 0
 

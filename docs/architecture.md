@@ -23,22 +23,21 @@ auditoría) con trazabilidad completa y datos accionables para el negocio.
 
 ```text
 .
-├── apps/
-│   ├── api/              # API Express 5 (TypeScript)
-│   │   └── src/
-│   │       ├── data/     # Datos temporales en memoria (fase 1)
-│   │       ├── lib/      # Utilidades (errores HTTP)
-│   │       ├── middleware/
-│   │       └── routes/
-│   └── web/              # Panel Next.js (App Router)
-│       └── src/
-│           ├── app/      # Rutas y layout
-│           ├── components/
-│           └── lib/      # Cliente de API, formato, datos demo
+├── backend/                # API Express 5 (TypeScript)
+│   └── src/
+│       ├── data/           # Datos temporales en memoria (fase 1)
+│       ├── lib/            # Utilidades (errores HTTP)
+│       ├── middleware/
+│       └── routes/
+├── frontend/               # Panel Next.js (App Router)
+│   └── src/
+│       ├── app/            # Rutas y layout
+│       ├── components/
+│       └── lib/            # Cliente de API, formato, datos demo
 ├── packages/
-│   └── shared/           # Tipos, esquemas Zod y etiquetas compartidas
+│   └── shared/             # Tipos, esquemas Zod y etiquetas compartidas
 ├── docs/
-├── docker-compose.yml    # PostgreSQL + Adminer
+├── docker-compose.yml      # PostgreSQL + Adminer
 └── pnpm-workspace.yaml
 ```
 

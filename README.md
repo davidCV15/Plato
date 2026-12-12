@@ -170,8 +170,8 @@ cd Plato
 pnpm install
 
 # 3. Configurar variables de entorno
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 
 # 4. Levantar web y API en modo desarrollo
 pnpm dev
@@ -187,30 +187,30 @@ La API todavía usa datos en memoria. Cuando se implemente Prisma/PostgreSQL:
 
 ```bash
 docker compose up -d   # PostgreSQL en :5432 y Adminer en :8080
-pnpm --filter @plato/api db:migrate
-pnpm --filter @plato/api db:seed
+pnpm --filter @plato/backend db:migrate
+pnpm --filter @plato/backend db:seed
 ```
 
 ### Scripts útiles
 
-| Comando          | Qué hace                                   |
-| ---------------- | ------------------------------------------ |
-| `pnpm dev`       | Web + API + watch de contratos compartidos |
-| `pnpm dev:web`   | Solo la web                                |
-| `pnpm dev:api`   | Solo la API                                |
-| `pnpm build`     | Compila shared, API y web                  |
-| `pnpm typecheck` | Verifica tipos en todo el monorepo         |
-| `pnpm format`    | Formatea con Prettier                      |
+| Comando             | Qué hace                                    |
+| ------------------- | ------------------------------------------- |
+| `pnpm dev`          | Frontend + Backend + watch de contratos     |
+| `pnpm dev:frontend` | Solo el frontend                            |
+| `pnpm dev:backend`  | Solo el backend                             |
+| `pnpm build`        | Compila shared, backend y frontend          |
+| `pnpm typecheck`    | Verifica tipos en todo el monorepo          |
+| `pnpm format`       | Formatea con Prettier                       |
 
 ## 🔐 Variables de entorno
 
 Cada aplicación tiene su propio archivo de ejemplo:
 
-| Archivo                 | Variables                                                                                                       |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `apps/api/.env.example` | `NODE_ENV`, `PORT`, `CORS_ORIGIN`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `INVOICE_PREFIX`, `TAX_RATE` |
-| `apps/web/.env.example` | `API_URL` (URL del servidor de la API)                                                                          |
-| `.env.example` (raíz)   | Credenciales de PostgreSQL para Docker Compose                                                                  |
+| Archivo                    | Variables                                                                                                       |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `backend/.env.example`     | `NODE_ENV`, `PORT`, `CORS_ORIGIN`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `INVOICE_PREFIX`, `TAX_RATE` |
+| `frontend/.env.example`    | `API_URL` (URL del servidor de la API)                                                                          |
+| `.env.example` (raíz)      | Credenciales de PostgreSQL para Docker Compose                                                                  |
 
 Ejemplo para la API:
 
@@ -231,18 +231,17 @@ TAX_RATE=0.19
 
 ```text
 .
-├── apps/
-│   ├── api/                  # API Express 5 (TypeScript)
-│   │   └── src/
-│   │       ├── data/         # Datos temporales en memoria (fase 1)
-│   │       ├── lib/          # Utilidades (errores HTTP)
-│   │       ├── middleware/   # Manejo de errores y 404
-│   │       └── routes/       # Endpoints /api/v1
-│   └── web/                  # Panel Next.js 16 (App Router)
-│       └── src/
-│           ├── app/          # Layout y páginas
-│           ├── components/   # UI (mesas, indicadores, header)
-│           └── lib/          # Cliente API, formato y datos demo
+├── backend/                  # API Express 5 (TypeScript)
+│   └── src/
+│       ├── data/             # Datos temporales en memoria (fase 1)
+│       ├── lib/              # Utilidades (errores HTTP)
+│       ├── middleware/       # Manejo de errores y 404
+│       └── routes/           # Endpoints /api/v1
+├── frontend/                 # Panel Next.js 16 (App Router)
+│   └── src/
+│       ├── app/              # Layout y páginas
+│       ├── components/       # UI (mesas, indicadores, header)
+│       └── lib/              # Cliente API, formato y datos demo
 ├── packages/
 │   └── shared/               # Tipos, esquemas Zod y etiquetas
 │       └── src/

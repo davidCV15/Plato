@@ -9,11 +9,11 @@
   },
   "scripts": {
     "dev": "pnpm --filter @plato/shared build && pnpm -r --parallel dev",
-    "dev:web": "pnpm --filter @plato/shared build && pnpm --filter @plato/web dev",
-    "dev:api": "pnpm --filter @plato/shared build && pnpm --filter @plato/api dev",
+    "dev:frontend": "pnpm --filter @plato/shared build && pnpm --filter @plato/frontend dev",
+    "dev:backend": "pnpm --filter @plato/shared build && pnpm --filter @plato/backend dev",
     "build": "pnpm -r build",
-    "start:web": "pnpm --filter @plato/web start",
-    "start:api": "pnpm --filter @plato/api start",
+    "start:frontend": "pnpm --filter @plato/frontend start",
+    "start:backend": "pnpm --filter @plato/backend start",
     "typecheck": "pnpm -r typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
