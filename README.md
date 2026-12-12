@@ -33,8 +33,15 @@ Este proyecto es una plataforma web que centraliza la operación diaria de un re
 
 - [x] Base del monorepo: web, API y contratos compartidos (`@plato/shared`).
 - [x] Panel de operación con mapa de mesas (datos en memoria / demostración).
-- [ ] Persistencia con PostgreSQL + Prisma.
-- [ ] Autenticación, pedidos, pagos y facturación.
+- [x] Persistencia con PostgreSQL + Prisma (schema completo, migraciones, seed).
+- [x] Autenticación JWT + RBAC (5 roles, permisos granulares).
+- [x] CRUD Mesas, Categorías, Productos.
+- [x] Pedidos: crear, líneas, estados, vista cocina.
+- [x] Pagos: efectivo/tarjeta/transferencia/mixto, cierre mesa atómico.
+- [x] Facturación: numeración consecutiva, IVA desglosado, cliente opcional.
+- [ ] Frontend UI conectado a todos los endpoints.
+- [ ] Caja/turnos, anulaciones con autorización, auditoría (Fase 2).
+- [ ] Tests (Vitest + Playwright).
 
 ## ❗ Problema que resuelve
 
@@ -181,26 +188,32 @@ pnpm dev
 - API: http://localhost:4000
 - Health: http://localhost:4000/health
 
-### Base de datos (opcional por ahora)
-
-La API todavía usa datos en memoria. Cuando se implemente Prisma/PostgreSQL:
+### Base de datos
 
 ```bash
-docker compose up -d   # PostgreSQL en :5432 y Adminer en :8080
-pnpm --filter @plato/backend db:migrate
-pnpm --filter @plato/backend db:seed
+docker compose up -d   # PostgreSQL 17 en :5432, Adminer en :8080
+pnpm --filter @plato/backend prisma:migrate   # corre migraciones
+pnpm --filter @plato/backend prisma:seed      # carga datos demo
+# Opcional:
+pnpm --filter @plato/backend prisma:studio    # GUI en :5555
 ```
 
 ### Scripts útiles
 
-| Comando             | Qué hace                                    |
-| ------------------- | ------------------------------------------- |
-| `pnpm dev`          | Frontend + Backend + watch de contratos     |
-| `pnpm dev:frontend` | Solo el frontend                            |
-| `pnpm dev:backend`  | Solo el backend                             |
-| `pnpm build`        | Compila shared, backend y frontend          |
-| `pnpm typecheck`    | Verifica tipos en todo el monorepo          |
-| `pnpm format`       | Formatea con Prettier                       |
+| Comando | Qué hace |
+| ------- | -------- |
+| `pnpm dev` | Frontend + Backend + watch de contratos |
+| `pnpm dev:frontend` | Solo el frontend |
+| `pnpm dev:backend` | Solo el backend |
+| `pnpm build` | Compila shared, backend y frontend |
+| `pnpm typecheck` | Verifica tipos en todo el monorepo |
+| `pnpm format` | Formatea con Prettier |
+| `pnpm --filter @plato/backend prisma:generate` | Genera Prisma Client |
+| `pnpm --filter @plato/backend prisma:migrate` | Migraciones (dev) |
+| `pnpm --filter @plato/backend prisma:migrate:deploy` | Migraciones (prod) |
+| `pnpm --filter @plato/backend prisma:seed` | Seed datos demo |
+| `pnpm --filter @plato/backend prisma:studio` | GUI Prisma Studio |
+| `pnpm --filter @plato/backend db:reset` | Reset BD (¡cuidado!) |
 
 ## 🔐 Variables de entorno
 
@@ -233,21 +246,21 @@ TAX_RATE=0.19
 .
 ├── backend/                  # API Express 5 (TypeScript)
 │   └── src/
-│       ├── data/             # Datos temporales en memoria (fase 1)
-│       ├── lib/              # Utilidades (errores HTTP)
-│       ├── middleware/       # Manejo de errores y 404
-│       └── routes/           # Endpoints /api/v1
+│       ├── lib/              # Utilidades (errores HTTP, Prisma, Auth)
+│       ├── middleware/       # Auth, RBAC, validación
+│       ├── routes/           # Endpoints /api/v1
+│       └── prisma/           # Schema, migraciones, seed
 ├── frontend/                 # Panel Next.js 16 (App Router)
 │   └── src/
 │       ├── app/              # Layout y páginas
 │       ├── components/       # UI (mesas, indicadores, header)
-│       └── lib/              # Cliente API, formato y datos demo
+│       └── lib/              # Cliente API, formato, datos demo
 ├── packages/
 │   └── shared/               # Tipos, esquemas Zod y etiquetas
 │       └── src/
 ├── docs/
 │   └── architecture.md       # Decisiones y siguientes pasos
-├── docker-compose.yml        # PostgreSQL + Adminer
+├── docker-compose.yml        # PostgreSQL 17 + Adminer
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json
 └── README.md
@@ -255,12 +268,14 @@ TAX_RATE=0.19
 
 ## 🗺️ Roadmap
 
-- [ ] **Fase 1 — MVP:** autenticación y roles, gestión de mesas, catálogo, pedidos, cobro básico.
+- [x] **Fase 1 — MVP (Backend):** autenticación y roles, gestión de mesas, catálogo, pedidos, cobro básico, facturación.
+- [ ] **Fase 1 — Frontend:** Conectar UI a todos los endpoints (auth, mesas, catálogo, pedidos, pagos).
 - [ ] **Fase 2 — Control:** caja y turnos, anulaciones con autorización, auditoría, histórico con filtros.
-- [ ] **Fase 3 — Facturación:** numeración, impuestos, PDF y envío por correo.
+- [ ] **Fase 3 — Facturación PDF:** Generar PDF, envío por correo.
 - [ ] **Fase 4 — Data:** dashboard y reportes (ventas, productos, rotación, desempeño).
-- [ ] **Fase 5 — Operación avanzada:** vista de cocina en tiempo real, inventario, reservas.
+- [ ] **Fase 5 — Operación avanzada:** vista de cocina en tiempo real (WebSockets), inventario, reservas.
 - [ ] **Fase 6 — Escala:** multi-sucursal, integración con facturación electrónica, app móvil/PWA.
+- [ ] **Tests:** Vitest (unit) + Playwright (E2E).
 
 ## 🤝 Contribuir
 
