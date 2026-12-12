@@ -1,16 +1,10 @@
 import { PrismaClient, RolUsuario, EstadoMesa } from "@prisma/client";
-import { hash } from "crypto";
+import { hash } from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 async function hashPassword(password: string): Promise<string> {
-  // Simple hash para desarrollo; en producción usar bcrypt/argon2
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password + "plato-salt-2024");
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(hashBuffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  return hash(password, 12);
 }
 
 async function main() {

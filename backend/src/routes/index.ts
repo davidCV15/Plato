@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { mesasRouter } from "./mesas.routes";
+import { authRouter } from "./auth.routes";
 
 export const apiRouter = Router();
 
@@ -14,4 +15,5 @@ apiRouter.get("/status", (_req, res) => {
   });
 });
 
+apiRouter.use("/auth", authRouter);
 apiRouter.use("/mesas", mesasRouter);
