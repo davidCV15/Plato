@@ -30,3 +30,17 @@ paths:
 - **Toast de errores**: Banner superior con botón cerrar para errores de API (no alert()).
 - **Confirmación nativa**: `window.confirm()` para acciones destructivas (eliminar).
 - **Tipado estricto en estado**: `useState<Mesa[]>`, union types `CreateMesaInput | UpdateMesaInput` en modales.
+
+## Catálogo UI (F-012)
+
+- **Página con pestañas**: `/catalogo` separa Categorías y Productos para UX enfocada.
+- **Modales unificados create/edit**: Un solo componente por entidad, validación reactiva (nombre requerido, precio ≥0, categoría requerida).
+- **Filtros en productos**: Categoría (select), disponibilidad (select), búsqueda texto (input).
+- **Componentes reutilizables**: `EditDeleteButtons`, `AvailabilityBadge` extraen lógica común.
+- **Actualizaciones optimistas**: UI refleja cambios antes de respuesta servidor; rollback si falla.
+- **Enums de shared en UI**: Selects usan enums de `@plato/shared` — single source of truth.
+- **RBAC granular**: `canWrite = hasPermission(user, "productos:write")` controla botones, campos, visibilidad.
+- **Loading skeletons**: Grid muestra placeholders animados mientras carga.
+- **Toast de errores**: Banner superior con botón cerrar (no alert()).
+- **Confirmación nativa**: `window.confirm()` para eliminar.
+- **Toggle disponibilidad**: Badge clickable para activar/desactivar productos y categorías.
