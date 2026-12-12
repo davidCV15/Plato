@@ -21,3 +21,15 @@
 - Cuando un worker reporta, el coordinador lanza un agente revisor sobre el **mismo worktree** con `docs/orca/revision.md`.
 - El revisor sigue `/revisar`: diff completo, busca fallos típicos, corre typecheck/build, reporta en forma fija.
 - **No corrige**: devuelve hallazgos al autor.
+
+## Cierre atómico obligatorio
+
+> Justificación: [F-011](docs/historia/F-011.md) (por crear)
+
+- **Después de CADA merge a `Hd_dev`**, el agente DEBE ejecutar `/cerrar-cambio` antes de push.
+- `/cerrar-cambio` exige 3 artefactos en un commit:
+  1. Nota de historia en `docs/historia/F-0xx.md`
+  2. Regla de área en `docs/reglas/<area>.md`
+  3. Prueba que falla con código anterior (documentada en commit)
+- **No se hace push a `Hd_dev` sin completar `/cerrar-cambio`.**
+- El hook de bloqueos NO verifica esto — responsabilidad del agente.

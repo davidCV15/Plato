@@ -78,6 +78,30 @@ API y web importan `dist/` de `@plato/shared`, no su código fuente. Por eso:
 - **Cierre atómico** (`/cerrar-cambio`): nota de historia + regla de área + prueba que falla con código anterior, todo en un commit.
 - **PR hacia `Hd_dev`**; no une ni hace push a `integracion`/`produccion`/`main`/`master` (bloqueado por hook).
 
+## 🔴 Workflow OBLIGATORIO tras merge a Hd_dev
+
+**Después de CADA merge a `Hd_dev` (feature → Hd_dev), ANTES de push, ejecuta:**
+
+```bash
+/cerrar-cambio
+```
+
+El skill te pedirá los 3 artefactos del cierre atómico:
+1. **Nota de historia** → `docs/historia/F-0xx.md` (qué pasó, mediciones, decisiones, por qué)
+2. **Regla de área** → `docs/reglas/<area>.md` (1 frase por regla, cita nota `> Justificación: [F-0xx]`)
+3. **Prueba que falla con código anterior** → documentada en el commit message
+
+**No hagas push a `Hd_dev` sin haber completado `/cerrar-cambio`.**
+El hook de bloqueos NO revisa esto — es responsabilidad del agente.
+
+**Checklist rápido:**
+- [ ] `/cerrar-cambio` ejecutado
+- [ ] Historia creada en `docs/historia/`
+- [ ] Regla creada en `docs/reglas/`
+- [ ] Commit incluye los 3 artefactos
+- [ ] `pnpm typecheck && pnpm build` pasan
+- [ ] Push a `origin Hd_dev`
+
 ## Estructura de la documentación
 
 - `AGENTS.md` (este archivo): contexto que aplica en **toda sesión**. Corto (≤200 líneas / 20k chars). La pregunta para cada línea: "¿si la quito, el agente se equivoca?". Si no, va a `docs/historia/` o se borra.
