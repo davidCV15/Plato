@@ -3,6 +3,7 @@ import { mesasRouter } from "./mesas.routes";
 import { authRouter } from "./auth.routes";
 import { categoriasRouter } from "./categorias.routes";
 import { productosRouter } from "./productos.routes";
+import { pedidosRouter } from "./pedidos.routes";
 
 export const apiRouter = Router();
 
@@ -21,3 +22,4 @@ apiRouter.use("/auth", authRouter);
 apiRouter.use("/mesas", mesasRouter);
 apiRouter.use("/categorias", categoriasRouter);
 apiRouter.use("/productos", productosRouter);
+apiRouter.use("/pedidos", pedidosRouter);
