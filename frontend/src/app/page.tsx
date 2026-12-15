@@ -1,10 +1,12 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { mesaEstadoLabels, type MesaEstado } from "@plato/shared";
 import { MesaCard } from "@/components/mesa-card";
 import { StatCard } from "@/components/stat-card";
-import { getMesas } from "@/lib/api";
+import { getMesasClient } from "@/lib/api";
 import { formatCOP } from "@/lib/format";
-
-export const dynamic = "force-dynamic";
+import { useAuth } from "@/lib/auth";
 
 const legendDots: Record<MesaEstado, string> = {
   libre: "bg-emerald-500",
@@ -42,8 +44,38 @@ const cajaTurno = [
   { label: "Tarjeta", value: 1122000 },
 ];
 
-export default async function HomePage() {
-  const { mesas, source } = await getMesas();
+export default function HomePage() {
+  const { user, isLoading: authLoading } = useAuth();
+  const [mesas, setMesas] = useState<Array<{
+    id: string;
+    numero: number;
+    capacidad: number;
+    zona: string;
+    estado: "libre" | "ocupada" | "por_cobrar" | "reservada" | "fuera_de_servicio";
+    mesero: string | null;
+  }>>([]);
+  const [source, setSource] = useState<"api" | "demo">("demo");
+  const [isLoading, setIsLoading] = useState(true);
+
+  const loadMesas = async () => {
+    setIsLoading(true);
+    const result = await getMesasClient();
+    setMesas(result.mesas);
+    setSource(result.source);
+    setIsLoading(false);
+  };
+
+  useEffect(() => {
+    loadMesas();
+  }, []);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-stone-50">
+        <div className="animate-spin rounded-full h-8 w-8 border-4 border-emerald-600 border-t-transparent" />
+      </div>
+    );
+  }
 
   const total = mesas.length;
   const libres = mesas.filter((mesa) => mesa.estado === "libre").length;
