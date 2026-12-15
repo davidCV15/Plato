@@ -1,15 +1,20 @@
 # AGENTS.md
-
-## Repo
-
-Monorepo pnpm (Node >=22) para **Plato**, gestión integral de restaurantes.
-
-- `frontend` — Next.js 16 (App Router) + Tailwind CSS 4. Corre en `:3000`. Alias `@/*` → `src/*`.
-- `backend` — Express 5 + TypeScript. Corre en `:4000`. `src/app.ts` arma la app; `src/index.ts` la arranca.
-- `packages/shared` — `@plato/shared`: tipos, esquemas Zod y etiquetas compartidas. Se compila a `dist/` (CommonJS); `dist/` no se commitea.
-- `docs/architecture.md` — decisiones técnicas y roadmap. El `README.md` es la especificación del producto.
+Contexto mínimo para cualquier agente de código. Aquí va solo lo que aplica en toda sesión; el resto se lee bajo demanda (ver **Estructura de la documentación**).
+## Qué es este repo
+ 
+**Plato**, gestión integral de restaurantes. Monorepo pnpm (Node >=22): Next.js 16 + Express 5 + Prisma 5.22.0 + PostgreSQL.
+ 
+- `frontend`: Next.js 16 (App Router) + Tailwind CSS 4, en `:3000`. Alias `@/*` → `src/*`.
+- `backend`: Express 5 + TypeScript, en `:4000`. `src/app.ts` arma la app; `src/index.ts` la arranca.
+- `packages/shared` (`@plato/shared`): tipos, esquemas Zod y etiquetas. Compila a `dist/` (CommonJS).
+- `docs/architecture.md`: decisiones técnicas y roadmap. `README.md`: especificación del producto.
 
 Estado actual: **MVP backend completo** (Fase 1). Prisma 5.22.0 + PostgreSQL schema implementado con 14 modelos y 8 enums. Seed con 8 usuarios, 6 categorías, 24 productos, 10 mesas. API usa Prisma (no datos en memoria). Frontend aún usa demo-data como fallback. Sin tests.
+
+## Antes de trabajar
+ 
+- Antes de tocar un archivo, lee en `docs/reglas/` las reglas cuyo `paths:` lo incluya.
+- Cuando aquí se mencione `/<nombre>`, lee `.opencode/skills/<nombre>/SKILL.md` y sigue sus pasos.
 
 ## Comandos
 
@@ -52,61 +57,89 @@ API y web importan `dist/` de `@plato/shared`, no su código fuente. Por eso:
 - La web consulta la API del lado del servidor (`API_URL`) con timeout de 2.5 s y **cae a datos demo si falla**. Ver el aviso "datos de demostración" es comportamiento esperado, no un bug. La página es `force-dynamic`.
 - No hay Docker ni PostgreSQL corriendo por defecto; `docker-compose.yml` (Postgres 17 + Adminer) levanta la BD. Prisma 5.22.0 instalado. Comandos: `pnpm --filter @plato/backend prisma:migrate`, `prisma:seed`, `db:reset`.
 
-## Convenciones de código
+## Flujo de ramas
+ 
+| Rama | Uso |
+|---|---|
+| `Hd_dev` | Desarrollo diario. De aquí salen `agente/*` y `feature/*`, y vuelven por PR. |
+| `integracion` | Lo aprobado se junta aquí antes de salir. |
+| `produccion` | Versión desplegada. Solo la mueve el líder del proyecto. |
+| `main` / `master` | Protegidas. Los agentes no las tocan. |
 
+## Convenciones
+ 
+0. Commits en español con [Conventional Commits](https://www.conventionalcommits.org/es/) y el área (`fix(permisos): ...`). Sin coautores de IA ni externos.
+1. Nada falla en silencio: una operación o reintenta o lo dice con el motivo. Un `catch {}` vacío es un bug.
+2. Nada se borra sin vuelta atrás.
+3. Toda regla nueva lleva una prueba que FALLA con el código anterior. No hay runner de tests y no se añade sin pedirlo: mientras tanto, documenta en la nota de historia los pasos o el comando que reproducen el fallo.
+4. Lo que ya funciona en producción no se rediseña: antes de tocar algo, `git diff origin/produccion -- <archivo>`.
+5. Sin emojis en código, documentación ni commits.
+
+## Convenciones de código
+ 
 - Respuestas de API: `{ data, meta? }`; errores: `{ error: { code, message, details? } }`.
 - Valida entradas con los esquemas Zod de `@plato/shared`. En rutas, lanza `HttpError` (`src/lib/http-error.ts`); el middleware central formatea la respuesta.
-- Rutas versionadas bajo `/api/v1`; `/health` queda fuera del prefijo.
-- UI, comentarios, docs y textos visibles en español. Identificadores técnicos en inglés cuando sea natural (`source`, `id`).
-- Comillas dobles, Prettier `printWidth: 100`. No agregues ESLint sin acordarlo: no está configurado.
-- Commits con [Conventional Commits](https://www.conventionalcommits.org/es/).
+- Rutas bajo `/api/v1`; `/health` queda fuera del prefijo.
+- UI, comentarios, docs y textos visibles en español. Identificadores técnicos en inglés cuando sea natural.
+- Comillas dobles, Prettier `printWidth: 100`. No agregues ESLint sin acordarlo.
 
 ## Quirks del toolchain
-
-- pnpm 12 configura builds permitidos en `pnpm-workspace.yaml` con `allowBuilds` (no `onlyBuiltDependencies`). Si `pnpm install` falla con `ERR_PNPM_IGNORED_BUILDS`, ejecuta `pnpm approve-builds --all`.
-- TypeScript está fijado en `^5.9.3` en todos los paquetes; no lo subas a 7 sin validar Next/tsc. Next y React están pinneados exactos (`16.5.1`, `19.3.1`); no los actualices sin necesidad.
-- En Windows/PowerShell, pnpm escribe advertencias en stderr y PowerShell las muestra como `NativeCommandError` aunque el comando haya funcionado. Confirma con el exit code y la salida real.
+ 
+- pnpm 12 declara builds permitidos en `pnpm-workspace.yaml` con `allowBuilds`. Ante `ERR_PNPM_IGNORED_BUILDS`: `pnpm approve-builds --all`.
+- TypeScript fijado en `^5.9.3`; no subir a 7 sin validar. Next `16.5.1` y React `19.3.1` exactos.
+- En PowerShell, las advertencias de pnpm salen como `NativeCommandError`. Confirma con el exit code.
 - No commitees `.env`, `dist/`, `.next/` ni `node_modules/`.
+
+## Método
+ 
+- Medir antes de tocar: perfil en el navegador, `EXPLAIN` y conteo de consultas.
+- Verificar en el navegador antes de decir "verificado", comprobando que no se estén viendo datos demo.
+- Investigar cómo lo resuelven los productos de referencia antes de diseñar algo que ya existe.
 
 ## Varios agentes a la vez
 
 - **Un agente por worktree**, ramas `agente/*` o `feature/*` desde `Hd_dev`.
-- **Máximo 4 workers simultáneos** (ver `docs/reglas/varios-agentes.md`).
-- **Un solo agente usa el navegador** a la vez; los otros: `pnpm typecheck && pnpm build`.
-- **Tope 10 min** sin entregar → se lee su terminal y se destraba o relanza.
-- **Revisor crítico** aparte: lee diff completo, corre typecheck/build, reporta en forma fija; no corrige.
-- **Cierre atómico** (`/cerrar-cambio`): nota de historia + regla de área + prueba que falla con código anterior, todo en un commit.
-- **PR hacia `Hd_dev`**; no une ni hace push a `integracion`/`produccion`/`main`/`master` (bloqueado por hook).
+- Un agente por worktree. Máximo 4 workers simultáneos.
+- Solo un agente usa el navegador a la vez; los demás: `pnpm typecheck` y `pnpm build`.
+- Pruebas en primer plano con tiempo máximo. Tras 10 min sin entregar, se lee su terminal y se destraba o relanza.
+- Un revisor crítico aparte lee el diff completo, corre typecheck y build, y reporta en formato fijo; no corrige.
+- Detalle: `docs/reglas/varios-agentes.md`.
 
-## 🔴 Workflow OBLIGATORIO tras merge a Hd_dev
+## Cierre de un cambio (obligatorio, antes del PR)
+ 
+Ejecuta `/cerrar-cambio` en tu rama `agente/*` o `feature/*`. En un mismo commit:
+ 
+- [ ] Nota de historia en `docs/historia/F-0xx.md` (qué pasó, mediciones, decisiones, por qué).
+- [ ] Regla en `docs/reglas/<area>.md` (una frase, con `> Justificación: [F-0xx]`).
+- [ ] Prueba o reproducción que falla con el código anterior, descrita en el mensaje del commit.
+- [ ] `pnpm typecheck` y `pnpm build` pasan.
+- [ ] `scripts/revisar-contexto.sh` sin avisos.
+ 
+Después: push de tu rama y PR hacia `Hd_dev`. El hook de bloqueos no revisa este cierre; es responsabilidad del agente.
 
-**Después de CADA merge a `Hd_dev` (feature → Hd_dev), ANTES de push, ejecuta:**
+## Prohibido
+ 
+Aunque tu herramienta no lo bloquee:
+ 
+- Hacer push a `integracion`, `produccion`, `main` o `master`.
+- Hacer merge de un PR.
+- Escribir en producción.
+- Commitear claves, `.env`, `dist/`, `.next/` o `node_modules/`.
 
-```bash
-/cerrar-cambio
-```
 
-El skill te pedirá los 3 artefactos del cierre atómico:
-1. **Nota de historia** → `docs/historia/F-0xx.md` (qué pasó, mediciones, decisiones, por qué)
-2. **Regla de área** → `docs/reglas/<area>.md` (1 frase por regla, cita nota `> Justificación: [F-0xx]`)
-3. **Prueba que falla con código anterior** → documentada en el commit message
 
-**No hagas push a `Hd_dev` sin haber completado `/cerrar-cambio`.**
-El hook de bloqueos NO revisa esto — es responsabilidad del agente.
+| Qué | Dónde | Cuándo se lee |
+|---|---|---|
+| Lo que aplica en toda sesión | `AGENTS.md` | Siempre. Tope: 200 líneas / 20.000 caracteres |
+| Reglas de un área, una frase cada una | `docs/reglas/<area>.md` con `paths:` | Al tocar archivos de esa área |
+| Reglas transversales de operativa y git | `docs/reglas/varios-agentes.md`, `permisos.md` | Al trabajar en paralelo o con git |
+| Historia de cada feature o incidente | `docs/historia/F-0xx.md` | Con `grep`, cuando hace falta el porqué |
+| Procedimientos de varios pasos | `.opencode/skills/<nombre>/SKILL.md` | Al invocar `/<nombre>` |
+| Pendientes | `docs/PENDIENTES.md` (crear si hace falta) | Bajo demanda |
+ 
+Prohibido: narrativa aquí, una regla en dos archivos, reglas vigentes solo dentro de una nota de historia.
 
-**Checklist rápido:**
-- [ ] `/cerrar-cambio` ejecutado
-- [ ] Historia creada en `docs/historia/`
-- [ ] Regla creada en `docs/reglas/`
-- [ ] Commit incluye los 3 artefactos
-- [ ] `pnpm typecheck && pnpm build` pasan
-- [ ] Push a `origin Hd_dev`
-
-## Estructura de la documentación
-
-- `AGENTS.md` (este archivo): contexto que aplica en **toda sesión**. Corto (≤200 líneas / 20k chars). La pregunta para cada línea: "¿si la quito, el agente se equivoca?". Si no, va a `docs/historia/` o se borra.
-- `docs/historia/F-0xx.md`: una nota por feature/incidente (qué pasó, mediciones, decisiones, por qué). Se leen bajo demanda (`grep`), nunca se cargan solas.
-- `docs/reglas/<area>.md`: reglas vigentes destiladas de la historia. Una frase por regla, citando la nota (`> Justificación: [F-0xx]`). Con sus `paths:` al principio.
-- `docs/reglas/varios-agentes.md`, `docs/reglas/permisos.md`: reglas transversales de operativa y git.
-- `docs/PENDIENTES.md`: cosas que quedaron abiertas (se crea si hace falta).
-- `scripts/revisar-contexto.sh`: avisa si `AGENTS.md` o alguna regla pasa del tope. Correr antes de cerrar cambios.
+## Mantenimiento
+ 
+Antes de añadir una línea aquí: "¿si la quito, el agente se equivoca?". Si no, va a historia o se borra.
+ 

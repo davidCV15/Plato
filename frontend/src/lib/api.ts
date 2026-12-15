@@ -1,4 +1,4 @@
-import type { Mesa, CreateMesaInput, UpdateMesaInput, MesaEstado, Categoria, Producto, CreateCategoriaInput, UpdateCategoriaInput, CreateProductoInput, UpdateProductoInput } from "@plato/shared";
+import type { Mesa, CreateMesaInput, UpdateMesaInput, MesaEstado, Categoria, Producto, CreateCategoriaInput, UpdateCategoriaInput, CreateProductoInput, UpdateProductoInput, Pedido, DetallePedido, CreatePedidoInput, UpdatePedidoInput, CreateDetallePedidoInput, UpdateDetallePedidoInput, PedidoEstado, DetallePedidoEstado } from "@plato/shared";
 import { demoMesas } from "./demo-data";
 import { authenticatedFetch } from "@/lib/auth";
 
@@ -256,4 +256,129 @@ export async function deleteProducto(id: string): Promise<void> {
     const error = await response.json();
     throw new Error(error.error?.message || "Error al eliminar producto");
   }
+}
+
+// ============================================
+// PEDIDOS
+// ============================================
+
+export interface PedidosResult {
+  data: Pedido[];
+  meta: { total: number };
+}
+
+export async function getPedidos(params?: { mesaId?: string; estado?: PedidoEstado; meseroId?: string; desde?: string; hasta?: string }): Promise<PedidosResult> {
+  try {
+    const searchParams = new URLSearchParams();
+    if (params?.mesaId) searchParams.set("mesaId", params.mesaId);
+    if (params?.estado) searchParams.set("estado", params.estado);
+    if (params?.meseroId) searchParams.set("meseroId", params.meseroId);
+    if (params?.desde) searchParams.set("desde", params.desde);
+    if (params?.hasta) searchParams.set("hasta", params.hasta);
+
+    const response = await authenticatedFetch(`${API_URL}/api/v1/pedidos?${searchParams.toString()}`, {
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      throw new Error(`La API respondió con estado ${response.status}`);
+    }
+
+    return await response.json();
+  } catch {
+    return { data: [], meta: { total: 0 } };
+  }
+}
+
+export async function getPedido(id: string): Promise<Pedido> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/pedidos/${id}`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al obtener pedido");
+  }
+
+  return (await response.json()).data;
+}
+
+export async function createPedido(data: CreatePedidoInput): Promise<Pedido> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/pedidos`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al crear pedido");
+  }
+
+  return (await response.json()).data;
+}
+
+export async function updatePedido(id: string, data: UpdatePedidoInput): Promise<Pedido> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/pedidos/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al actualizar pedido");
+  }
+
+  return (await response.json()).data;
+}
+
+export async function createDetallePedido(pedidoId: string, data: CreateDetallePedidoInput): Promise<DetallePedido> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/pedidos/${pedidoId}/detalles`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al agregar línea al pedido");
+  }
+
+  return (await response.json()).data;
+}
+
+export async function updateDetallePedido(pedidoId: string, detalleId: string, data: UpdateDetallePedidoInput): Promise<DetallePedido> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/pedidos/${pedidoId}/detalles/${detalleId}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al actualizar línea del pedido");
+  }
+
+  return (await response.json()).data;
+}
+
+export async function deleteDetallePedido(pedidoId: string, detalleId: string): Promise<void> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/pedidos/${pedidoId}/detalles/${detalleId}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al eliminar línea del pedido");
+  }
+}
+
+export async function getPedidosCocina(): Promise<Pedido[]> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/pedidos/cocina`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al obtener pedidos de cocina");
+  }
+
+  return (await response.json()).data;
 }
