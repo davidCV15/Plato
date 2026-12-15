@@ -5,7 +5,7 @@ paths:
 
 # Reglas de Frontend
 
-> Justificación: [F-010](docs/historia/F-010.md), [F-011](docs/historia/F-011.md)
+> Justificación: [F-010](docs/historia/F-010.md), [F-011](docs/historia/F-011.md), [F-012](docs/historia/F-012.md), [F-013](docs/historia/F-013.md)
 
 - **AuthProvider en root layout**: Toute la app se envuelve en `<AuthProvider>` para acceso global a `useAuth()`.
 - **Tokens en localStorage**: Access (8h) + Refresh (7d) — simple para MVP; migración a httpOnly cookies en fase 2.
@@ -44,3 +44,19 @@ paths:
 - **Toast de errores**: Banner superior con botón cerrar (no alert()).
 - **Confirmación nativa**: `window.confirm()` para eliminar.
 - **Toggle disponibilidad**: Badge clickable para activar/desactivar productos y categorías.
+
+## Pedidos UI (F-013)
+
+- **Página con 4 vistas**: `/pedidos` usa estado `view` ("list" | "detail" | "create" | "cocina") para UX enfocada sin recargas.
+- **Modal unificado create/edit**: Un solo componente `PedidoModal` para crear y editar, con selector de mesa, grid de productos, detalle con +/- cantidad, notas, y total calculado en cliente.
+- **Vista cocina dedicada**: Botón "Vista Cocina" filtra pedidos pendiente/en_preparacion y muestra solo líneas no entregadas/anuladas con dropdown de estado por línea.
+- **Transiciones de estado validadas en cliente**: Dropdowns de estado usan `esTransicionValida()` de `@plato/shared` — solo muestran transiciones permitidas.
+- **Actualizaciones optimistas**: UI refleja cambios antes de respuesta servidor; rollback implícito si falla.
+- **Enums de shared en UI**: Selects de estado usan `PEDIDO_ESTADOS`, `DETALLE_PEDIDO_ESTADOS` y labels de `@plato/shared` — single source of truth.
+- **RBAC granular**: `canWrite = hasPermission(user, "pedidos:write")` controla botones, dropdowns, modales, visibilidad; `canViewCocina` requiere rol COCINA/ADMIN/GERENTE.
+- **Loading skeletons**: Tablas y grids muestran placeholders animados mientras carga.
+- **Toast de errores**: Banner superior con botón cerrar (no alert()).
+- **Confirmación nativa**: `window.confirm()` para eliminar líneas.
+- **Filtros funcionales**: Estado (select), mesa (select), búsqueda texto, rango fechas (inputs date).
+- **Fallback demo**: Si API falla, UI muestra `demoPedidos` con badge "⚠️ datos de demostración" — comportamiento esperado.
+- **Tipos extendidos locales**: `PedidoAPI`, `DetallePedidoAPI`, `ProductoAPI` extienden tipos de `@plato/shared` para incluir campos que devuelve el backend (`mesa`, `mesero`, `total`, `subtotal`, `producto.precio`, `activo`) sin modificar shared.
