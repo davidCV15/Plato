@@ -1,14 +1,8 @@
 ---
-description: Cierra un cambio: nota de historia, regla del área y prueba que falla con el código anterior, todo en el mismo commit.
-agent: build
+description: Cierra el cambio actual (nota de historia, regla, prueba, verificación) y lo entrega a Hd_dev
 ---
+Cierra el cambio en el que estás trabajando.
 
-Ejecuta `/cerrar-cambio` sobre $ARGUMENTS.
-
-Todo en el MISMO commit que cierra el trabajo:
-
-1. Nota de historia `docs/historia/F-0xx.md` y su fila en `docs/historia/README.md`.
-2. Regla en `docs/reglas/<area>.md` si dejó un "siempre" o un "nunca".
-3. Prueba que FALLA con el código anterior (di cuál).
-4. Pendientes a `docs/PENDIENTES.md`.
-5. `bash scripts/revisar-contexto.sh`: si avisa, reorganiza antes de cerrar.
+1. Lee `.opencode/skills/cerrar-cambio/SKILL.md` completo.
+2. Ejecuta sus pasos en orden, sin saltarte ninguno. No des el cambio por cerrado hasta tener hechos el paso de la nota de historia y el de la regla: el push de `Hd_dev` se bloquea si faltan.
+3. Al terminar, resume en pocas líneas qué nota de historia y qué regla dejaste, y el resultado de `pnpm typecheck` y `pnpm build`.

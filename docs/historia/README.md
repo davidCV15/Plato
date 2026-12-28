@@ -6,4 +6,5 @@ Una nota por feature o incidente: qué pasó, mediciones, decisiones y por qué.
 |---|---|---|
 | [F-001](F-001.md) | AAAA-MM-DD | Ejemplo: por qué todo endpoint valida el acceso al recurso que devuelve. |
 | [F-002](F-002.md) | AAAA-MM-DD | Ejemplo: la primera ola de agentes en paralelo y lo que dejó en reglas. |
-| [F-003](F-003.md) | AAAA-MM-DD | Adaptación de entorno-agentes a OpenCode: AGENTS.md, hook de Python vía plugin V2, subagente revisor. |
+| [F-003](F-003.md) | AAAA-MM-DD | Adaptación de entorno-agentes a OpenCode: AGENTS.md, hook de Python vía plugin V2, subagente revisor. 
+| [F-014](F-014.md) | 2026-12-27 | El hook de bloqueos bloquea de verdad, entrega por merge local a Hd_dev y cierre obligatorio. ||

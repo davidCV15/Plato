@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Bloqueos del harness para los comandos de shell del agente.
 
-Corre antes de cada comando Bash (plugin V2 de OpenCode). Si el
-comando cae en un bloqueo, sale con 2 y el motivo en stderr: el harness no lo
-ejecuta y le devuelve el motivo al agente. Existe para poder trabajar con varios
-agentes, y sin pedir permiso por cada comando (Modo Yolo de Orca, --dangerously-skip-
-permissions), sin depender de que cada agente recuerde las reglas:
+Corre antes de cada comando de shell (plugin de OpenCode). Si el comando cae en un
+bloqueo, sale con 2 y el motivo en stderr: el harness no lo ejecuta y le devuelve
+el motivo al agente. Existe para poder trabajar con varios agentes, y sin pedir
+permiso por cada comando, sin depender de que cada agente recuerde las reglas:
 
 - push a una rama protegida (o desde ella), y cualquier merge de PR;
+- push forzado a la rama base (Hd_dev);
+- push de la rama base sin el cierre del cambio: si lo que se sube toca código,
+  tiene que traer una nota NUEVA en docs/historia/F-0xx.md y una regla (cualquier
+  archivo de docs/reglas/ o un AGENTS.md modificado) o la línea "Regla: ninguna" en
+  la nota. Se compara contra origin/Hd_dev;
 - escrituras a la base de producción: todo comando que la nombre tiene que ir con
   default_transaction_read_only=on y no puede volver a abrir la escritura;
 - commits con Co-Authored-By de un asistente o un bot (la autoría es de la persona);
@@ -15,8 +19,13 @@ permissions), sin depender de que cada agente recuerde las reglas:
   respecto a HEAD, porque el hook corre ANTES del comando y un `git add -A &&
   git commit` todavía no ha agregado nada.
 
+Windows: la entrada se lee como bytes UTF-8 (con la codificación local, una Á o una Í
+rompía el JSON y el hook dejaba pasar todo), la salida de error va en UTF-8 y las
+barras invertidas de las rutas no se tratan como escape.
+
 No lleva rutas personales: vale para cualquier máquina. Necesita python3 en el PATH
-(sin él el harness no bloquea nada). Pruebas: python3 .opencode/hooks/test_bloqueos.py
+(sin él el harness no bloquea nada).
+Pruebas: python3 -m unittest discover -s .opencode/hooks -p "test_*.py"
 """
 import json
 import os
@@ -44,10 +53,18 @@ CLAVE = re.compile(
 LECTURA_DEL_ENTORNO = re.compile(r'\$\{|process\.env|os\.environ|getenv')
 SIN_REVISAR = ('.opencode/hooks/', 'docs/')
 
+# Cierre del cambio (se exige al subir la rama base).
+HISTORIA_NUEVA = re.compile(r'^docs/historia/F-\d+[a-z]?\.md$')
+REGLA_NINGUNA = re.compile(r'^\W*regla\W+ninguna', re.I | re.M)
+EXENTO_DE_CIERRE = ('docs/', '.opencode/')  # además de cualquier .md
+
 
 def segmentos(comando):
     """Los comandos sueltos de una línea compuesta, ya partidos en palabras."""
     for crudo in SEPARADORES.split(comando):
+        if os.name == 'nt':
+            # En Windows la barra invertida separa rutas; shlex (modo POSIX) la tomaría por escape.
+            crudo = crudo.replace('\\', '/')
         try:
             palabras = shlex.split(crudo, posix=True)
         except ValueError:
@@ -78,7 +95,8 @@ def subcomando_git(palabras):
 
 def git(ruta, *args):
     try:
-        return subprocess.run(['git', '-C', ruta or '.', *args], capture_output=True, text=True, timeout=10).stdout
+        return subprocess.run(['git', '-C', ruta or '.', *args], capture_output=True, text=True,
+                              encoding='utf-8', errors='replace', timeout=10).stdout
     except Exception:
         return ''
 
@@ -87,25 +105,74 @@ def rama_actual(ruta):
     return git(ruta, 'branch', '--show-current').strip()
 
 
-def es_rama_protegida(ref):
-    destino = ref.lstrip('+').split(':')[-1]
+def refspec(ref, ruta):
+    """(origen, destino) de un refspec de push, sin + ni refs/heads/ y con HEAD resuelto a la rama actual."""
+    origen, _, destino = ref.lstrip('+').partition(':')
+    destino = destino or origen
+    origen = re.sub(r'^refs/heads/', '', origen)
     destino = re.sub(r'^refs/heads/', '', destino)
-    return destino in RAMAS_PROTEGIDAS
+    if destino == 'HEAD':
+        destino = rama_actual(ruta)
+    return origen, destino
 
 
-def motivo_push(args, ruta, cwd):
+def es_exento(archivo):
+    return archivo.startswith(EXENTO_DE_CIERRE) or archivo.endswith('.md')
+
+
+def cierre_incompleto(origen, ruta):
+    """Qué le falta al cierre de lo que se va a subir a la rama base, o None si está completo."""
+    base = f'origin/{RAMA_DE_TRABAJO}'
+    if not origen or not git(ruta, 'rev-parse', '--verify', '--quiet', base).strip():
+        return None  # sin origin/Hd_dev no hay contra qué comparar
+    cambiados = git(ruta, 'diff', '--name-only', base, origen).split()
+    if all(es_exento(f) for f in cambiados):
+        return None  # solo documentación: no hay cierre que exigir
+    nuevos = git(ruta, 'diff', '--name-only', '--diff-filter=A', base, origen).split()
+    historia = [f for f in nuevos if HISTORIA_NUEVA.match(f)]
+    faltan = []
+    if not historia:
+        faltan.append('una nota nueva en docs/historia/F-0xx.md')
+    regla_tocada = any(f.startswith('docs/reglas/') or os.path.basename(f) == 'AGENTS.md' for f in cambiados)
+    if not regla_tocada:
+        declara_ninguna = any(REGLA_NINGUNA.search(git(ruta, 'show', f'{origen}:{f}')) for f in historia)
+        if not declara_ninguna:
+            faltan.append('una regla en docs/reglas/ o en el AGENTS.md del área '
+                          '(o la línea "Regla: ninguna (motivo)" en la nota de historia)')
+    return faltan or None
+
+
+def motivo_push_a_base(args, origen, crudo, ruta):
+    if crudo.startswith('+') or any(a in ('-f', '--force') or a.startswith('--force') for a in args):
+        return (f'push forzado a {RAMA_DE_TRABAJO}: reescribe la historia que usan todos los worktrees. '
+                f'Si hay conflicto, haz merge de origin/{RAMA_DE_TRABAJO} en tu rama.')
+    faltan = cierre_incompleto(origen, ruta)
+    if faltan:
+        return (f'push a {RAMA_DE_TRABAJO} sin el cierre del cambio; falta: ' + '; '.join(faltan) +
+                '. Ejecuta /cerrar-cambio en tu rama y vuelve a hacer el merge.')
+    return None
+
+
+def motivo_push(args, ruta):
     protegidas = ' y '.join(sorted(RAMAS_PROTEGIDAS))
     if any(a in ('--all', '--mirror') for a in args):
         return f'git push --all/--mirror sube también {protegidas}.'
     refs = [a for a in args if not a.startswith('-')]
     refspecs = refs[1:]  # git push <remoto> <refspec...>
-    for r in refspecs:
-        if es_rama_protegida(r):
-            return f'git push a {r}: {protegidas} solo las mueve el líder del proyecto; tu PR va a {RAMA_DE_TRABAJO}.'
-    if not refspecs:
-        rama = rama_actual(ruta or cwd)
-        if rama in RAMAS_PROTEGIDAS:
-            return f'git push desde la rama {rama}: {protegidas} solo las mueve el líder del proyecto; tu PR va a {RAMA_DE_TRABAJO}.'
+    if refspecs:
+        destinos = [(*refspec(r, ruta), r) for r in refspecs]
+    else:
+        destinos = [('HEAD', rama_actual(ruta), '')]
+    for _, destino, crudo in destinos:
+        if destino in RAMAS_PROTEGIDAS:
+            donde = f'a {crudo}' if crudo else f'desde la rama {destino}'
+            return (f'git push {donde}: {protegidas} solo las mueve el líder del proyecto; '
+                    f'tu trabajo entra por {RAMA_DE_TRABAJO}.')
+    for origen, destino, crudo in destinos:
+        if destino == RAMA_DE_TRABAJO:
+            m = motivo_push_a_base(args, origen, crudo, ruta)
+            if m:
+                return m
     return None
 
 
@@ -128,8 +195,10 @@ def mensaje_de_commit(comando, args, ruta):
         if a.startswith('-m') and len(a) > 2:
             partes.append(a[2:]); i += 1; continue
         if a in ('-F', '--file') and i + 1 < len(args):
+            archivo = args[i + 1]
             try:
-                with open(os.path.join(ruta or '.', args[i + 1]) if not os.path.isabs(args[i + 1]) else args[i + 1]) as f:
+                with open(archivo if os.path.isabs(archivo) else os.path.join(ruta or '.', archivo),
+                          encoding='utf-8', errors='replace') as f:
                     partes.append(f.read())
             except OSError:
                 pass
@@ -189,7 +258,7 @@ def motivo(comando, cwd='.'):
             return m
         g = subcomando_git(palabras)
         if g and g[0] == 'push':
-            m = motivo_push(g[1], g[2], cwd)
+            m = motivo_push(g[1], os.path.join(cwd, g[2]) if g[2] else cwd)
             if m:
                 return m
         if g and g[0] == 'commit':
@@ -201,14 +270,21 @@ def motivo(comando, cwd='.'):
 
 def main():
     try:
-        entrada = json.load(sys.stdin)
+        # Bytes y UTF-8 explícito: con la codificación local de Windows, una Á o una Í rompía el JSON.
+        entrada = json.loads(sys.stdin.buffer.read().decode('utf-8', errors='replace'))
     except Exception:
         return 0
-    if entrada.get('tool_name') != 'Bash':
+    if not isinstance(entrada, dict):
+        return 0
+    if str(entrada.get('tool_name', '')).lower() not in ('bash', 'shell'):
         return 0
     comando = (entrada.get('tool_input') or {}).get('command') or ''
     m = motivo(comando, entrada.get('cwd') or '.')
     if m:
+        try:
+            sys.stderr.reconfigure(encoding='utf-8')
+        except Exception:
+            pass
         print(f'BLOQUEADO por .opencode/hooks/bloqueos.py: {m}', file=sys.stderr)
         return 2
     return 0
