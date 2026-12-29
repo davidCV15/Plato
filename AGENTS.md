@@ -147,6 +147,8 @@ o la regla, y bloquea cualquier push forzado.
      luego `git -C <ruta> merge --no-ff <tu-rama>`, luego `git -C <ruta> push origin Hd_dev`.
   4. Si ese checkout tiene cambios sin guardar, o aparece `index.lock`, no los toques
      ni borres el lock: avisa.
+     
+ - **Cada paso de la entrega va en su propio comando**: el hook no deja encadenar `merge`, `commit` ni `pull` con el push de `Hd_dev`, porque comprueba el cierre antes de que corra nada.
 
 ## Mapa de la documentación
 

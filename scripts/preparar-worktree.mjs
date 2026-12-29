@@ -3,12 +3,14 @@
 //
 // Por qué existe: los .env no están en git y node_modules no se comparte entre
 // worktrees, así que un worktree recién creado no compila ni corre pruebas.
-// Copia los .env del repo principal (el primero de `git worktree list`) e instala
-// dependencias. No toca contenedores ni servicios: hay una sola copia de la app
-// corriendo y la usa un agente a la vez (ver docs/reglas/varios-agentes.md).
+// Copia los .env del repo principal (el primero de `git worktree list`), instala
+// dependencias, compila @plato/shared (las apps importan su dist/) y genera el
+// cliente de Prisma. Al terminar, `pnpm typecheck` debe pasar sin pasos manuales.
+// No toca contenedores ni servicios: hay una sola copia de la app corriendo y la
+// usa un agente a la vez (ver docs/reglas/varios-agentes.md).
 //
 // Reemplaza a preparar-worktree.sh: en el shell de esta máquina (PowerShell) no hay bash.
-// Adaptar: la lista ARCHIVOS_ENV y el comando de instalación del final.
+// Adaptar: la lista ARCHIVOS_ENV y los pasos de PREPARACION.
 // Uso (Orca lo corre solo por orca.yaml; a mano, desde cualquier carpeta del worktree):
 //   node scripts/preparar-worktree.mjs
 import { execFileSync, spawnSync } from "node:child_process";
@@ -17,6 +19,14 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ARCHIVOS_ENV = [".env", "backend/.env", "frontend/.env"];
+
+// En este orden: shared tiene que estar compilado antes de que typecheck lo importe.
+const PREPARACION = [
+  ["pnpm install --no-frozen-lockfile", "Instalando dependencias"],
+  ["pnpm --filter @plato/shared build", "Compilando @plato/shared"],
+  ["pnpm --filter @plato/backend prisma:generate", "Generando el cliente de Prisma"],
+];
+
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(RAIZ);
 
@@ -38,6 +48,16 @@ function repoPrincipal() {
   return primera.slice("worktree ".length).trim();
 }
 
+// shell: true porque en Windows pnpm es pnpm.cmd.
+function ejecutar(comando, descripcion) {
+  console.log(`\n> ${descripcion}: ${comando}`);
+  const resultado = spawnSync(comando, { stdio: "inherit", shell: true });
+  if (resultado.status !== 0) {
+    console.error(`\nFalló "${comando}": el worktree no está listo.`);
+    process.exit(resultado.status ?? 1);
+  }
+}
+
 const principal = repoPrincipal();
 if (normalizar(principal) === normalizar(RAIZ)) {
   console.log("Este es el repo principal, no un worktree: nada que preparar.");
@@ -56,14 +76,8 @@ for (const archivo of ARCHIVOS_ENV) {
   }
 }
 
-// Instalación de dependencias: cambia esto por lo que use tu repo.
-// shell: true porque en Windows pnpm es pnpm.cmd.
 if (existsSync(join(RAIZ, "pnpm-lock.yaml"))) {
-  const instalacion = spawnSync("pnpm install --no-frozen-lockfile", { stdio: "inherit", shell: true });
-  if (instalacion.status !== 0) {
-    console.error("pnpm install falló: el worktree no está listo.");
-    process.exit(instalacion.status ?? 1);
-  }
+  for (const [comando, descripcion] of PREPARACION) ejecutar(comando, descripcion);
 }
 
-console.log("Listo. Typecheck y pruebas corren aquí; el navegador, solo desde un worktree a la vez.");
+console.log("\nListo. Typecheck y pruebas corren aquí; el navegador, solo desde un worktree a la vez.");

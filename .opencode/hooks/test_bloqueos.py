@@ -144,6 +144,16 @@ class RamaBase(unittest.TestCase):
         escribir(d, 'docs/historia/F-030.md', '# F-030\nÍndice y Área.\nRegla: ninguna (ajuste cosmético)\n')
         confirmar(d)
         self.assertIsNone(bloqueos.motivo('git push origin Hd_dev', cwd=d))
+    
+    def test_push_a_la_rama_base_encadenado_a_un_merge_se_bloquea(self):
+        # El hook corre antes que todo el comando: tras un merge en la misma línea no puede ver qué se sube.
+        d = repo_con_origen()
+        for c in ['git merge agente/x; git push origin Hd_dev',
+                  'git commit -m "x"; git push origin Hd_dev',
+                  'git pull --ff-only origin Hd_dev; git merge --no-ff agente/x; git push origin Hd_dev']:
+            self.assertIn('encadenado', bloqueos.motivo(c, cwd=d), c)
+        self.assertIsNone(bloqueos.motivo('git fetch origin; git push origin Hd_dev', cwd=d))
+        self.assertIsNone(bloqueos.motivo('git commit -m "x"; git push origin agente/x', cwd=d))
 
 
 class MergeDePR(unittest.TestCase):

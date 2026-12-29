@@ -57,6 +57,9 @@ SIN_REVISAR = ('.opencode/hooks/', 'docs/')
 HISTORIA_NUEVA = re.compile(r'^docs/historia/F-\d+[a-z]?\.md$')
 REGLA_NINGUNA = re.compile(r'^\W*regla\W+ninguna', re.I | re.M)
 EXENTO_DE_CIERRE = ('docs/', '.opencode/')  # además de cualquier .md
+# Subcomandos de git que cambian lo que luego se sube. Como el hook corre ANTES de todo el comando,
+# si van delante de un push a la rama base en la misma línea no se puede saber qué se va a subir.
+CAMBIA_LO_QUE_SE_SUBE = {'merge', 'commit', 'pull', 'rebase', 'cherry-pick', 'reset', 'revert', 'am', 'apply'}
 
 
 def segmentos(comando):
@@ -153,7 +156,7 @@ def motivo_push_a_base(args, origen, crudo, ruta):
     return None
 
 
-def motivo_push(args, ruta):
+def motivo_push(args, ruta, cambio_previo=False):
     protegidas = ' y '.join(sorted(RAMAS_PROTEGIDAS))
     if any(a in ('--all', '--mirror') for a in args):
         return f'git push --all/--mirror sube también {protegidas}.'
@@ -170,6 +173,10 @@ def motivo_push(args, ruta):
                     f'tu trabajo entra por {RAMA_DE_TRABAJO}.')
     for origen, destino, crudo in destinos:
         if destino == RAMA_DE_TRABAJO:
+            if cambio_previo:
+                return (f'push a {RAMA_DE_TRABAJO} encadenado a un merge, commit o pull en el mismo comando: '
+                        'el hook comprueba antes de que corra nada y no puede ver qué se va a subir. '
+                        'Haz el merge en un comando y el push en otro.')
             m = motivo_push_a_base(args, origen, crudo, ruta)
             if m:
                 return m
@@ -252,19 +259,22 @@ def motivo(comando, cwd='.'):
             return 'Comando contra la base de producción sin PGOPTIONS default_transaction_read_only=on: producción es solo lectura.'
         if REABRE_ESCRITURA.search(comando):
             return 'El comando vuelve a abrir la escritura en la base de producción: producción es solo lectura.'
+    cambio_previo = False
     for palabras in segmentos(comando):
         m = motivo_merge_pr(palabras)
         if m:
             return m
         g = subcomando_git(palabras)
         if g and g[0] == 'push':
-            m = motivo_push(g[1], os.path.join(cwd, g[2]) if g[2] else cwd)
+            m = motivo_push(g[1], os.path.join(cwd, g[2]) if g[2] else cwd, cambio_previo)
             if m:
                 return m
         if g and g[0] == 'commit':
             m = motivo_commit(comando, g[1], g[2], cwd)
             if m:
                 return m
+        if g and g[0] in CAMBIA_LO_QUE_SE_SUBE:
+            cambio_previo = True
     return None
 
 
