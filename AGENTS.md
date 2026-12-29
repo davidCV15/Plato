@@ -142,7 +142,7 @@ o la regla, y bloquea cualquier push forzado.
 - **Si trabajas solo, sin coordinador**, entrega así:
   1. En tu worktree: `git fetch origin` y `git merge origin/Hd_dev`. Resuelve
      conflictos y repite `pnpm typecheck` y `pnpm build`.
-  2. `git worktree list` muestra qué checkout tiene `Hd_dev` abierta.
+  2. `git worktree list` muestra qué checkout tiene `Hd_dev` abierta. Si ninguno la tiene abierta, haz `git switch Hd_dev` en tu propio checkout, con el árbol limpio, y entrega desde ahí.
   3. Desde ese checkout, con el árbol limpio: `git -C <ruta> pull --ff-only origin Hd_dev`,
      luego `git -C <ruta> merge --no-ff <tu-rama>`, luego `git -C <ruta> push origin Hd_dev`.
   4. Si ese checkout tiene cambios sin guardar, o aparece `index.lock`, no los toques
