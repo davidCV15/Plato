@@ -10,3 +10,4 @@ Una nota por feature o incidente: qué pasó, mediciones, decisiones y por qué.
 | [F-014](F-014.md) | 2026-12-27 | El hook de bloqueos bloquea de verdad, entrega por merge local a Hd_dev y cierre obligatorio. |
 | [F-014b](F-014b.md) | 2026-12-27 | El push de Hd_dev no puede comprobar el cierre si va encadenado a un merge: el hook lo bloquea. |
 | [F-015](F-015.md) | 2026-12-27 | Un worktree preparado debe poder correr typecheck sin pasos manuales. |
+| [F-016](F-016.md) | 2026-12-28 | Prueba de punta a punta del harness: comentario de verificación en `scripts/revisar-contexto.mjs`. |

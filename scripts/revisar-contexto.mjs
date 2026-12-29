@@ -43,3 +43,4 @@ for (const archivo of buscarAgentsMd(RAIZ).sort()) {
 if (avisos === 0) {
   console.log(`AGENTS.md y reglas dentro de los topes (${tamanoRaiz} caracteres en AGENTS.md).`);
 }
+// Verificado de punta a punta en F-016.
