@@ -14,7 +14,7 @@ auditoría) con trazabilidad completa y datos accionables para el negocio.
 | Backend       | Node.js + Express 5 + TypeScript                      | API ligera y explícita para el MVP; se puede migrar a NestJS si crece la complejidad.         |
 | Contratos     | `packages/shared` con tipos y esquemas Zod            | La web y la API comparten estados, entidades y validaciones; menos duplicación y errores.     |
 | Base de datos | PostgreSQL 17                                         | Relacional, transaccional y adecuada para caja, facturación y auditoría.                      |
-| ORM           | Prisma (fase 2)                                       | Migraciones y tipado fuerte; se integra bien con TypeScript.                                  |
+| ORM           | Prisma 5.22.0                                         | Migraciones y tipado fuerte; se integra bien con TypeScript.                                  |
 | Autenticación | JWT + RBAC (fase 1/2)                                 | Roles definidos en el README: admin, gerente, cajero, mesero, cocina.                         |
 | Tiempo real   | WebSockets (fase 5)                                   | Actualizar mesas y cocina sin recargar.                                                       |
 | Calidad       | TypeScript estricto + Prettier                        | Consistencia y detección temprana de errores.                                                 |
@@ -52,6 +52,34 @@ Navegador → Next.js (SSR) → API /api/v1 → PostgreSQL + Prisma
 La web consume la API del lado del servidor (`API_URL`). Si la API no está
 disponible, el panel usa datos de demostración para no bloquear el desarrollo de
 la interfaz.
+
+## Estado actual (15-dic-2026)
+
+### Backend — MVP Fase 1 **completo**
+
+- **Auth**: login, refresh, me
+- **Mesas**: CRUD + cambio estado (libre/ocupada/por_cobrar/reservada/fuera_de_servicio)
+- **Catálogo**: Categorías CRUD, Productos CRUD + toggle disponibilidad
+- **Pedidos**: listar, crear, actualizar, líneas (CRUD), vista cocina
+- **Pagos/Facturación**: registrar pagos, generar facturas, cierre atómico de mesa
+- Prisma schema: 14 modelos, 8 enums. Seed: 8 usuarios, 6 categorías, 24 productos, 10 mesas
+
+### Frontend — Fase 1 **en progreso**
+
+| Página | Estado | Commit / Historia |
+|--------|--------|-------------------|
+| `/login` | Completa | F-010 |
+| `/mesas` | Conectada a API + fallback demo | F-011 |
+| `/catalogo` | Conectada a API + fallback demo | F-012 |
+| `/pedidos` | Conectada a API + fallback demo | F-013 |
+| `/pagos` | Pendiente | — |
+
+Las reglas y patrones de UI (autenticación, modales, RBAC, fallback demo, etc.) viven en `frontend/src/AGENTS.md`; no se repiten aquí.
+
+### Base de datos
+
+- PostgreSQL 17 via Docker Compose (no corre por defecto)
+- Prisma 5.22.0 con migraciones y seed funcional
 
 ## API actual (MVP Fase 1 completa)
 
@@ -104,7 +132,7 @@ Error estándar: `{ "error": { "code": "...", "message": "..." } }`
 
 ## Siguientes pasos (post-MVP)
 
-1. **Frontend UI:** Conectar panel web a todos los endpoints (auth, mesas, catálogo, pedidos, pagos).
+1. **Frontend UI — Pagos:** Conectar `/pagos` a endpoints de pagos, facturación y cierre atómico de mesa.
 2. **Caja y turnos:** Apertura/cierre de caja, arqueo, movimientos, diferencias (Fase 2).
 3. **Anulaciones con autorización:** Flujos de aprobación GERENTE/ADMIN (Fase 2).
 4. **Auditoría completa:** Log automático en todas las escrituras sensibles (Fase 2).
