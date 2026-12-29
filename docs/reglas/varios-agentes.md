@@ -14,6 +14,7 @@
   4. Si no responde, relanzar en el mismo worktree con aviso de retomar.
 - **Tras reinicio de Orca/equipo**: `orca orchestration worker-list` muestra `abandoned`; relanzar la misma tarea en el mismo worktree (el trabajo sin commit sigue ahí).
 - En PowerShell 5.1 no existe `&&`: un comando por línea.
+- **Un worktree preparado debe poder correr `pnpm typecheck` sin pasos manuales**: `scripts/preparar-worktree.mjs` instala, compila `@plato/shared` y genera el cliente de Prisma. Si hace falta un paso más, se añade al script, no se le pide al agente.
 
 ## Coordinador
 - El coordinador corre en el repo principal, con `Hd_dev` abierta. Es el único que entrega a `Hd_dev`.
@@ -52,6 +53,7 @@ En el repo principal, con el árbol limpio:
 - Si el hook bloquea el push, falta algo del cierre: devolver la rama al autor con el motivo.
 - Si el repo principal tiene cambios sin guardar o aparece `index.lock`, no tocarlos ni borrar el lock: avisar al líder.
 - Tras cada push, los workers que siguen trabajando hacen `git merge origin/Hd_dev` antes de entregar.
+- Cada paso va en su propio comando: el hook no deja encadenar el merge con el push de `Hd_dev`.
 
 ## Bloqueos del harness
 Los bloqueos son del harness, no de la memoria del agente: el plugin `.opencode/plugins/bloqueos` ejecuta `.opencode/hooks/bloqueos.py` antes de cada comando de shell, y `opencode.jsonc` añade una segunda capa de permisos.
