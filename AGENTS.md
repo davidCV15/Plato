@@ -8,9 +8,10 @@ sesión; el resto se lee bajo demanda (ver "Mapa de la documentación").
 1. Nunca hagas push a `integracion`, `produccion`, `main` ni `master`. Nunca
    unas un PR (`gh pr merge`) ni escribas en producción. Los PR hacia
    `produccion` los abre el líder del proyecto, a mano.
-2. Haz commit solo en tu rama `agente/*` o `feature/*`. A `Hd_dev` entras solo
-   por la sección "Entrega a Hd_dev", y es lo único que se sube. Nunca uses
-   push forzado. Para cualquier otro commit o push fuera de este flujo, pregunta antes.
+2. Haz commit solo en la rama de tu worktree: `agente/*`, `feature/*` o la que le asigne
+   Orca (por ejemplo `davidCV15/<nombre>`). A `Hd_dev` entras solo por la sección "Entrega a
+   Hd_dev", y es lo único que se sube. Nunca uses push forzado. Para cualquier otro commit
+   o push fuera de este flujo, pregunta antes.
 3. No entregues sin cerrar el cambio: nota nueva en `docs/historia/F-0xx.md` y
    regla del área (o la línea `Regla: ninguna (motivo)` en la nota). Si falta,
    el hook bloquea el push de `Hd_dev`.
@@ -80,7 +81,7 @@ API y web importan `dist/` de `@plato/shared`, no su código fuente. Por eso:
 
 | Rama | Uso |
 | --- | --- |
-| `agente/*`, `feature/*` | Tu trabajo. Nacen de `Hd_dev`. |
+| `agente/*`, `feature/*`, `<usuario>/<nombre>` (ramas de Orca) | Tu trabajo. Nacen de `Hd_dev`. |
 | `Hd_dev` | Rama base. Recibe el merge local de tu rama y es lo único que se sube. |
 | `integracion` | Lo aprobado se junta aquí antes de salir. Solo el líder. |
 | `produccion` | Versión desplegada. Los PR hacia ella los abre el líder a mano. |
