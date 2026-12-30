@@ -1,6 +1,6 @@
 \# Reglas de Frontend
 
-&gt; Justificación: \[F-010\](../../docs/historia/[F-010.md](http://F-010.md)), \[F-011\](../../docs/historia/[F-011.md](http://F-011.md)), \[F-012\](../../docs/historia/[F-012.md](http://F-012.md)), \[F-013\](../../docs/historia/[F-013.md](http://F-013.md)), \[F-019\](../../docs/historia/[F-019.md](http://F-019.md))
+&gt; Justificación: \[F-010\](../../docs/historia/[F-010.md](http://F-010.md)), \[F-011\](../../docs/historia/[F-011.md](http://F-011.md)), \[F-012\](../../docs/historia/[F-012.md](http://F-012.md)), \[F-013\](../../docs/historia/[F-013.md](http://F-013.md)), \[F-019\](../../docs/historia/[F-019.md](http://F-019.md)), \[F-022\](../../docs/historia/[F-022.md](http://F-022.md))
 
 \## Autenticación y sesión (F-010)
 
@@ -71,6 +71,17 @@ Valen para `/mesas`, `/catalogo` y `/pedidos`; no se repiten en cada pantalla.
 - **Actualizaciones optimistas**: tras registrar pago, factura o cierre, la lista de pedidos pendientes se recarga y el modal se cierra.
 - **Errores en banner superior**: nunca `alert()`.
 - **Fallback demo**: si la API falla, la UI muestra datos de `demo-data.ts` con el aviso "La API no está disponible: se muestran datos de demostración".
+
+\## Caja y Turnos (F-022)
+
+- **Una página por dominio**: `/caja` separada del dashboard, para apertura, cierre y arqueo de caja.
+- **RBAC granular**: `canWriteCajas = hasPermission(user, "cajas:write")` controla abrir y cerrar caja; `canReadCajas = hasPermission(user, "cajas:read")` controla ver listado y detalle. CAJERO y GERENTE tienen ambos; MESERO y COCINA no tienen acceso a caja.
+- **Una caja abierta por usuario**: no se puede abrir una caja nueva si el usuario ya tiene una abierta.
+- **Cierre atómico**: al cerrar, se calcula diferencia (monto final - inicial) y se registra movimiento de cierre automático.
+- **Movimientos y arqueo**: cada caja tiene lista de movimientos (apertura, cierre) y arqueo con ventas, pagos, anulaciones y descuentos del período.
+- **Actualizaciones optimistas**: tras abrir o cerrar, la lista de cajas se recarga y el modal se cierra.
+- **Errores en banner superior**: nunca `alert()`.
+- **Fallback demo**: si la API falla, la UI muestra aviso "La API no está disponible: se muestran datos de demostración".
 
 \## Pedidos (F-013)
 

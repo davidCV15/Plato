@@ -1,4 +1,4 @@
-import type { Mesa, CreateMesaInput, UpdateMesaInput, MesaEstado, Categoria, Producto, CreateCategoriaInput, UpdateCategoriaInput, CreateProductoInput, UpdateProductoInput, Pedido, DetallePedido, CreatePedidoInput, UpdatePedidoInput, CreateDetallePedidoInput, UpdateDetallePedidoInput, PedidoEstado, DetallePedidoEstado, MetodoPago, CreatePagoInput, Pago, CreateFacturaInput, Factura, CierreMesa } from "@plato/shared";
+import type { Mesa, CreateMesaInput, UpdateMesaInput, MesaEstado, Categoria, Producto, CreateCategoriaInput, UpdateCategoriaInput, CreateProductoInput, UpdateProductoInput, Pedido, DetallePedido, CreatePedidoInput, UpdatePedidoInput, CreateDetallePedidoInput, UpdateDetallePedidoInput, PedidoEstado, DetallePedidoEstado, MetodoPago, CreatePagoInput, Pago, CreateFacturaInput, Factura, CierreMesa, Caja, MovimientoCaja, ArqueoCaja } from "@plato/shared";
 import { demoMesas } from "./demo-data";
 import { authenticatedFetch } from "@/lib/auth";
 
@@ -519,4 +519,160 @@ const metodoPagoLabels: Record<MetodoPago, string> = {
   tarjeta: "Tarjeta",
   transferencia: "Transferencia",
   mixto: "Mixto",
+};
+
+// ============================================
+// CAJA Y TURNOS
+// ============================================
+
+export interface CajaAPI extends Caja {
+  estadoLabel: string;
+  usuarioNombre?: string;
+}
+
+export interface MovimientoCajaAPI extends MovimientoCaja {
+  tipoLabel: string;
+}
+
+export interface ArqueoCajaAPI extends ArqueoCaja {}
+
+export interface AbrirCajaInputAPI {
+  montoInicial: number;
+  notas?: string | null;
+}
+
+export interface CerrarCajaInputAPI {
+  montoFinal: number;
+  notas?: string | null;
+}
+
+// GET /api/v1/cajas - Lista cajas
+export async function getCajas(estado?: "ABIERTA" | "CERRADA"): Promise<{ data: CajaAPI[]; meta: { total: number } }> {
+  const url = estado
+    ? `${API_URL}/api/v1/cajas?estado=${estado}`
+    : `${API_URL}/api/v1/cajas`;
+
+  const response = await authenticatedFetch(url, { cache: "no-store" });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al obtener cajas");
+  }
+
+  const body = (await response.json()) as { data: Array<Caja & { usuario?: { nombre: string } }>; meta: { total: number } };
+  return {
+    data: body.data.map((c) => ({
+      ...c,
+      estadoLabel: estadoCajaLabels[c.estado],
+      usuarioNombre: c.usuario?.nombre,
+    })),
+    meta: body.meta,
+  };
+}
+
+// GET /api/v1/cajas/:id - Detalle de caja
+export async function getCaja(id: string): Promise<CajaAPI> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/cajas/${id}`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al obtener caja");
+  }
+
+  const body = (await response.json()) as { data: Caja };
+  return {
+    ...body.data,
+    estadoLabel: estadoCajaLabels[body.data.estado],
+  };
+}
+
+// POST /api/v1/cajas - Abrir caja
+export async function abrirCaja(data: AbrirCajaInputAPI): Promise<CajaAPI> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/cajas`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al abrir caja");
+  }
+
+  const body = (await response.json()) as { data: Caja & { usuario?: { nombre: string } } };
+  return {
+    ...body.data,
+    estadoLabel: estadoCajaLabels[body.data.estado],
+    usuarioNombre: body.data.usuario?.nombre,
+  };
+}
+
+// PATCH /api/v1/cajas/:id/cierre - Cerrar caja
+export async function cerrarCaja(id: string, data: CerrarCajaInputAPI): Promise<CajaAPI> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/cajas/${id}/cierre`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al cerrar caja");
+  }
+
+  const body = (await response.json()) as { data: Caja };
+  return {
+    ...body.data,
+    estadoLabel: estadoCajaLabels[body.data.estado],
+  };
+}
+
+// GET /api/v1/cajas/:id/movimientos - Movimientos de caja
+export async function getMovimientosCaja(cajaId: string): Promise<MovimientoCajaAPI[]> {
+  const response = await authenticatedFetch(
+    `${API_URL}/api/v1/cajas/${cajaId}/movimientos`,
+    { cache: "no-store" },
+  );
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al obtener movimientos de caja");
+  }
+
+  const body = (await response.json()) as { data: MovimientoCaja[]; meta: { total: number } };
+  return body.data.map((m) => ({
+    ...m,
+    tipoLabel: tipoMovimientoCajaLabels[m.tipo],
+  }));
+}
+
+// GET /api/v1/cajas/:id/arqueo - Arqueo de caja
+export async function getArqueoCaja(cajaId: string): Promise<ArqueoCajaAPI> {
+  const response = await authenticatedFetch(
+    `${API_URL}/api/v1/cajas/${cajaId}/arqueo`,
+    { cache: "no-store" },
+  );
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al obtener arqueo de caja");
+  }
+
+  return (await response.json()).data;
+}
+
+const estadoCajaLabels: Record<string, string> = {
+  ABIERTA: "Abierta",
+  CERRADA: "Cerrada",
+};
+
+const tipoMovimientoCajaLabels: Record<string, string> = {
+  APERTURA: "Apertura",
+  CIERRE: "Cierre",
+  VENTA: "Venta",
+  PAGO: "Pago",
+  ANULACION: "Anulación",
+  DESCUENTO: "Descuento",
+  CORTE: "Corte",
+  DIFERENCIA: "Diferencia",
 };
