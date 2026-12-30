@@ -1,48 +1,28 @@
 import { Plugin } from "@opencode/plugin";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /**
- * Adaptador fino del hook de bloqueos de Python para el plugin V2 de OpenCode.
+ * Adaptador del hook de bloqueos de Python (.opencode/hooks/bloqueos.py) para OpenCode V2.
  *
- * Ejecuta .opencode/hooks/bloqueos.py por stdin (mismo contrato que el hook
- * PreToolUse de Claude Code) y lanza un error si sale con código 2, para que
- * OpenCode no ejecute el comando y le devuelva el motivo al agente.
+ * Antes de cada comando de shell le pasa el comando al hook por stdin. Si el hook sale con
+ * código 2, el comando se REEMPLAZA por uno inofensivo que imprime el motivo y sale con 2;
+ * así no se depende de qué hace OpenCode cuando un hook lanza una excepción.
  *
- * Requisito: python3 disponible. Si falta, falla cerrado (corta el comando con
- * un mensaje claro) en vez de dejar pasar todo en silencio.
+ * Falla cerrado sin lanzar errores en setup: si no hay Python, o si la autoprueba del hook
+ * no responde como se espera, todos los comandos se reemplazan por un aviso claro.
  *
- * En Windows, si python3 no está en el PATH (los alias de la Microsoft Store
- * pueden interferir), se busca en las rutas de instalación habituales.
+ * Requiere `node` en el PATH del shell del agente (el repo ya lo exige) para el aviso.
  */
 
-export default Plugin.define({
-  id: "bloqueos",
-  async setup(ctx) {
-    const python = await encontrarPython();
-    const projectDir = ctx.location.directory;
-
-    // Red para herramientas con campo "command" (Bash, Code Mode, etc.).
-    await ctx.tool.hook("execute.before", (event) => {
-      const comando = (event.input as { command?: string })?.command;
-      if (typeof comando === "string") {
-        return ejecutarHook(python, comando, projectDir);
-      }
-    });
-
-    // Shell real: command y cwd de verdad.
-    await ctx.shell.hook("create.before", (event) => {
-      return ejecutarHook(python, event.command, event.cwd);
-    });
-  },
-});
+const SONDA = "git push origin produccion"; // el hook debe bloquearla siempre, en cualquier repo
 
 const RUTAS_PYTHON_WINDOWS = [
   join(homedir(), "AppData", "Local", "Programs", "Python", "Python312", "python.exe"),
   join(homedir(), "AppData", "Local", "Programs", "Python", "Python311", "python.exe"),
   join(homedir(), "AppData", "Local", "Programs", "Python", "Python310", "python.exe"),
-  join(homedir(), "AppData", "Local", "Programs", "Python", "Python39", "python.exe"),
   "C:\\Program Files\\Python312\\python.exe",
   "C:\\Program Files\\Python311\\python.exe",
   "C:\\Program Files\\Python310\\python.exe",
@@ -51,57 +31,116 @@ const RUTAS_PYTHON_WINDOWS = [
   "C:\\Python310\\python.exe",
 ];
 
-async function encontrarPython(): Promise<string> {
-  // 1. Intentar intérpretes por nombre (resuelve desde PATH).
-  for (const c of ["python3", "python", "py"]) {
-    try {
-      execSync(`${c} --version`, { stdio: "ignore", timeout: 3000 });
-      return c;
-    } catch {
-      // sigue al siguiente
-    }
-  }
+const MENSAJE_SIN_PYTHON =
+  "BLOQUEADO (harness de bloqueos): no se encontro Python 3 en el PATH ni en las rutas habituales " +
+  "de Windows, asi que no se puede comprobar ningun comando. Instala Python 3.10+ y reinicia OpenCode.";
 
-  // 2. En Windows, buscar en rutas de instalación habituales.
-  for (const ruta of RUTAS_PYTHON_WINDOWS) {
-    try {
-      execSync(`"${ruta}" --version`, { stdio: "ignore", timeout: 3000 });
-      return ruta;
-    } catch {
-      // sigue al siguiente
-    }
-  }
+type Resultado = { estado: "permitido" | "bloqueado" | "error"; detalle: string };
 
-  throw new Error(
-    "No se encontró python3 en el PATH ni en las rutas de instalación habituales. " +
-      "El harness de bloqueos no puede ejecutarse sin Python. " +
-      "Instala Python 3.10+ y asegúrate de que quede en el PATH."
-  );
+export default Plugin.define({
+  id: "bloqueos",
+  async setup(ctx) {
+    const proyecto = ctx.location.directory;
+    const script = rutaDelHook(proyecto);
+    const python = encontrarPython();
+
+    // Autoprueba: si el hook no bloquea la sonda, algo esta roto y es mejor saberlo ya.
+    let averia: string | undefined;
+    if (!python) {
+      averia = MENSAJE_SIN_PYTHON;
+    } else {
+      const prueba = evaluar(python, script, SONDA);
+      if (prueba.estado !== "bloqueado") {
+        averia =
+          "BLOQUEADO (harness de bloqueos): la autoprueba del hook fallo, asi que no se puede garantizar " +
+          `que bloquee. Detalle: ${prueba.detalle || "el hook dejo pasar la sonda"}. ` +
+          'Revisa con: python3 -m unittest discover -s .opencode/hooks -p "test_*.py"';
+      }
+    }
+
+    // Devuelve el motivo si hay que bloquear el comando, o undefined si puede correr.
+    const revisar = (comando: string, cwd: string): string | undefined => {
+      if (averia !== undefined) return averia;
+      if (!python) return MENSAJE_SIN_PYTHON;
+      const r = evaluar(python, script, comando, cwd);
+      if (r.estado === "permitido") return undefined;
+      return r.detalle; // bloqueado o error: en ambos casos no se ejecuta (falla cerrado)
+    };
+
+    // Shell real: command y cwd de verdad.
+    await ctx.shell.hook("create.before", (event) => {
+      const motivo = revisar(event.command, event.cwd);
+      if (motivo !== undefined) event.command = comandoDeBloqueo(motivo);
+    });
+
+    // Red para herramientas con campo "command" (por si algun comando no pasa por el hook de shell).
+    await ctx.tool.hook("execute.before", (event) => {
+      const entrada = event.input as { command?: unknown; cwd?: unknown; workdir?: unknown } | undefined;
+      if (typeof entrada?.command !== "string") return;
+      const cwd =
+        typeof entrada.cwd === "string" ? entrada.cwd : typeof entrada.workdir === "string" ? entrada.workdir : proyecto;
+      const motivo = revisar(entrada.command, cwd);
+      if (motivo !== undefined) {
+        (event as { input: unknown }).input = { ...entrada, command: comandoDeBloqueo(motivo) };
+      }
+    });
+  },
+});
+
+/** Ruta absoluta al hook, junto a este plugin: no depende del directorio donde corra el comando. */
+function rutaDelHook(proyecto: string): string {
+  try {
+    return fileURLToPath(new URL("../../hooks/bloqueos.py", import.meta.url));
+  } catch {
+    return join(proyecto, ".opencode", "hooks", "bloqueos.py");
+  }
 }
 
-async function ejecutarHook(python: string, comando: string, cwd: string): Promise<void> {
-  const entrada = JSON.stringify({
-    tool_name: "Bash",
-    tool_input: { command: comando },
-    cwd,
-  });
+function encontrarPython(): string | undefined {
+  // Primero por nombre (PATH); en Windows, despues las rutas de instalacion habituales.
+  // Los alias de la Microsoft Store fallan o expiran en 3 s y se pasa al siguiente.
+  for (const candidato of ["python3", "python", "py", ...RUTAS_PYTHON_WINDOWS]) {
+    try {
+      execFileSync(candidato, ["--version"], { stdio: "ignore", timeout: 3000, windowsHide: true });
+      return candidato;
+    } catch {
+      // siguiente
+    }
+  }
+  return undefined;
+}
+
+/** Corre el hook con el contrato de siempre: JSON por stdin, codigo 2 = bloqueo, motivo en stderr. */
+function evaluar(python: string, script: string, comando: string, cwd = "."): Resultado {
+  const entrada = JSON.stringify({ tool_name: "Bash", tool_input: { command: comando }, cwd });
   try {
-    execSync(python, [".opencode/hooks/bloqueos.py"], {
-      input: entrada,
-      cwd,
+    execFileSync(python, [script], {
+      input: Buffer.from(entrada, "utf8"),
       encoding: "utf8",
       timeout: 10_000,
       stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
     });
+    return { estado: "permitido", detalle: "" };
   } catch (err: any) {
-    // Código 2 = bloqueo del hook.
-    if (err.status === 2) {
-      const motivo = err.stderr ? err.stderr.toString().trim() : "comando bloqueado por el harness";
-      throw new Error(`BLOQUEADO por .opencode/hooks/bloqueos.py: ${motivo}`);
+    const stderr = err?.stderr ? String(err.stderr).trim() : "";
+    // Python tambien sale con 2 si no encuentra el script: solo cuenta como bloqueo si el hook lo firma.
+    if (err?.status === 2 && stderr.includes("BLOQUEADO")) {
+      return { estado: "bloqueado", detalle: stderr };
     }
-    // Cualquier otro error (Python faltante, etc.) también se trata como bloqueo.
-    throw new Error(
-      `BLOQUEADO por .opencode/hooks/bloqueos.py: ${err.message || "error ejecutando el hook de bloqueos"}`
-    );
+    const codigo = err?.status ?? err?.code ?? "sin codigo";
+    return {
+      estado: "error",
+      detalle: `BLOQUEADO (el hook de bloqueos fallo, codigo ${codigo}): ${stderr || err?.message || "sin detalle"}`,
+    };
   }
+}
+
+/**
+ * Comando inofensivo que imprime el motivo y sale con 2. El motivo va en base64 para que
+ * no importe el shell (PowerShell, bash, cmd): ningun caracter especial queda sin escapar.
+ */
+function comandoDeBloqueo(motivo: string): string {
+  const b64 = Buffer.from(motivo, "utf8").toString("base64");
+  return `node -e "console.log(Buffer.from('${b64}','base64').toString('utf8')); process.exit(2)"`;
 }
