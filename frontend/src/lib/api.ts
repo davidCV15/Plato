@@ -1,4 +1,4 @@
-import type { Mesa, CreateMesaInput, UpdateMesaInput, MesaEstado, Categoria, Producto, CreateCategoriaInput, UpdateCategoriaInput, CreateProductoInput, UpdateProductoInput, Pedido, DetallePedido, CreatePedidoInput, UpdatePedidoInput, CreateDetallePedidoInput, UpdateDetallePedidoInput, PedidoEstado, DetallePedidoEstado } from "@plato/shared";
+import type { Mesa, CreateMesaInput, UpdateMesaInput, MesaEstado, Categoria, Producto, CreateCategoriaInput, UpdateCategoriaInput, CreateProductoInput, UpdateProductoInput, Pedido, DetallePedido, CreatePedidoInput, UpdatePedidoInput, CreateDetallePedidoInput, UpdateDetallePedidoInput, PedidoEstado, DetallePedidoEstado, MetodoPago, CreatePagoInput, Pago, CreateFacturaInput, Factura, CierreMesa } from "@plato/shared";
 import { demoMesas } from "./demo-data";
 import { authenticatedFetch } from "@/lib/auth";
 
@@ -382,3 +382,141 @@ export async function getPedidosCocina(): Promise<Pedido[]> {
 
   return (await response.json()).data;
 }
+
+// ============================================
+// PAGOS Y FACTURACIÓN
+// ============================================
+
+export interface PagoAPI extends Pago {
+  metodoLabel: string;
+}
+
+export interface FacturaAPI extends Factura {}
+
+export interface CierreMesaAPI extends CierreMesa {}
+
+export interface RegistrarPagoInput {
+  pedidoId: string;
+  metodo: MetodoPago;
+  monto: number;
+  propina?: number;
+  referencia?: string | null;
+  desglose?: Array<{ metodo: MetodoPago; monto: number }>;
+}
+
+export interface CrearFacturaInput {
+  pedidoId: string;
+  clienteNombre?: string | null;
+  clienteRuc?: string | null;
+}
+
+export interface CerrarMesaInput {
+  mesaId: string;
+  metodo: MetodoPago;
+  monto: number;
+  propina?: number;
+  referencia?: string | null;
+  clienteNombre?: string | null;
+  clienteRuc?: string | null;
+  desglose?: Array<{ metodo: MetodoPago; monto: number }>;
+}
+
+// POST /api/v1/pagos - Registrar pago
+export async function registrarPago(data: RegistrarPagoInput): Promise<PagoAPI> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/pagos`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al registrar pago");
+  }
+
+  const body = (await response.json()) as { data: Pago };
+  const pago = body.data;
+  return {
+    ...pago,
+    metodoLabel: metodoPagoLabels[pago.metodo],
+  };
+}
+
+// GET /api/v1/pagos/pedido/:pedidoId - Pagos de un pedido
+export async function getPagosPedido(pedidoId: string): Promise<PagoAPI[]> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/pagos/pedido/${pedidoId}`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al obtener pagos del pedido");
+  }
+
+  const body = (await response.json()) as { data: Pago[] };
+  return body.data.map((p) => ({
+    ...p,
+    metodoLabel: metodoPagoLabels[p.metodo],
+  }));
+}
+
+// POST /api/v1/facturas - Generar factura
+export async function crearFactura(data: CrearFacturaInput): Promise<FacturaAPI> {
+  const response = await authenticatedFetch(`${API_URL}/api/v1/facturas`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al generar factura");
+  }
+
+  const body = (await response.json()) as { data: Factura };
+  return body.data;
+}
+
+// GET /api/v1/facturas/pedido/:pedidoId - Factura de un pedido
+export async function getFacturaPedido(pedidoId: string): Promise<FacturaAPI | null> {
+  try {
+    const response = await authenticatedFetch(`${API_URL}/api/v1/facturas/pedido/${pedidoId}`, {
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        return null;
+      }
+      const error = await response.json();
+      throw new Error(error.error?.message || "Error al obtener factura");
+    }
+
+    const body = (await response.json()) as { data: Factura };
+    return body.data;
+  } catch {
+    return null;
+  }
+}
+
+// POST /api/v1/mesas/:mesaId/cerrar - Cierre atómico de mesa
+export async function cerrarMesa(data: CerrarMesaInput): Promise<CierreMesaAPI> {
+  const { mesaId, ...resto } = data;
+  const response = await authenticatedFetch(`${API_URL}/api/v1/mesas/${mesaId}/cerrar`, {
+    method: "POST",
+    body: JSON.stringify(resto),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "Error al cerrar mesa");
+  }
+
+  const body = (await response.json()) as { data: CierreMesa };
+  return body.data;
+}
+
+const metodoPagoLabels: Record<MetodoPago, string> = {
+  efectivo: "Efectivo",
+  tarjeta: "Tarjeta",
+  transferencia: "Transferencia",
+  mixto: "Mixto",
+};
