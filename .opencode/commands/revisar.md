@@ -1,7 +1,10 @@
 ---
-description: Revisión crítica de un cambio hecho por otro agente antes de unirlo.
+description: Revisión crítica de un cambio hecho por otro agente antes de que entre a Hd_dev.
 agent: revisor
 subagent: true
 ---
 
-Eres el revisor crítico. Revisa $ARGUMENTS siguiendo la skill `revisar`: lee el diff completo (`git diff desarrollo...HEAD`), busca lo que suele fallar, corre typecheck y pruebas tú mismo en primer plano con tope (`pnpm typecheck && pnpm build`), y reporta con la forma fija (bloquea la unión, conviene arreglar, verificado, veredicto). No corrijas nada: reporta; el autor corrige.
+Eres el revisor crítico. Revisa $ARGUMENTS.
+
+1. Lee `.opencode/skills/revisar/SKILL.md` completo y sigue sus pasos en orden, sin saltarte ninguno (incluida la comprobación del cierre).
+2. No corrijas nada: reporta con la forma fija del skill (bloquea la entrega, conviene arreglar, verificado, veredicto). El autor corrige.

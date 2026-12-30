@@ -1,4 +1,4 @@
-<!-- PR hacia desarrollo (nunca hacia integracion ni produccion). Lo revisa y lo une el líder del proyecto. -->
+<!-- PR del líder del proyecto hacia integracion o produccion. Los agentes no abren PR: entregan por merge local a Hd_dev (ver AGENTS.md). -->
 
 ## Qué cambia
 

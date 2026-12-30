@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    // Todo push y todo unir un PR se deniega por defecto...
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "git -C * push *", "effect": "deny" },
+    { "action": "shell", "resource": "gh pr merge *", "effect": "deny" },
+    // ...y se permiten solo las formas seguras.
+    { "action": "shell", "resource": "git push origin Hd_dev", "effect": "allow" },
+    { "action": "shell", "resource": "git -C * push origin Hd_dev", "effect": "allow" },
+    { "action": "shell", "resource": "git push origin agente/*", "effect": "allow" },
+    { "action": "shell", "resource": "git push -u origin agente/*", "effect": "allow" },
+    { "action": "shell", "resource": "git push origin feature/*", "effect": "allow" },
+    { "action": "shell", "resource": "git push -u origin feature/*", "effect": "allow" }
+  ]
+}

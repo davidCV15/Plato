@@ -32,3 +32,5 @@ Thumbs.db
 
 # Next.js agent files (auto-generated)
 frontend/AGENTS.md
+
+__pycache__/
