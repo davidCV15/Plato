@@ -1,6 +1,6 @@
 \# Reglas de Frontend
 
-&gt; Justificación: \[F-010\](../../docs/historia/[F-010.md](http://F-010.md)), \[F-011\](../../docs/historia/[F-011.md](http://F-011.md)), \[F-012\](../../docs/historia/[F-012.md](http://F-012.md)), \[F-013\](../../docs/historia/[F-013.md](http://F-013.md))
+&gt; Justificación: \[F-010\](../../docs/historia/[F-010.md](http://F-010.md)), \[F-011\](../../docs/historia/[F-011.md](http://F-011.md)), \[F-012\](../../docs/historia/[F-012.md](http://F-012.md)), \[F-013\](../../docs/historia/[F-013.md](http://F-013.md)), \[F-019\](../../docs/historia/[F-019.md](http://F-019.md))
 
 \## Autenticación y sesión (F-010)
 
@@ -61,6 +61,16 @@ Valen para `/mesas`, `/catalogo` y `/pedidos`; no se repiten en cada pantalla.
 - **Componentes reutilizables**: `EditDeleteButtons` y `AvailabilityBadge` concentran la lógica común.
 
 - **Toggle de disponibilidad**: el badge es clickable y activa o desactiva productos y categorías.
+
+\## Pagos (F-017)
+
+- **Una página por dominio**: `/pagos` separada del dashboard, para cobro y facturación enfocada.
+- **RBAC granular**: `canWritePagos = hasPermission(user, "pagos:write")` controla registrar pagos y cierre de mesa; `canWriteFacturas = hasPermission(user, "facturas:write")` controla generar facturas. CAJERO y GERENTE tienen ambos; COCINA y MESERO no.
+- **Tres acciones**: registrar pago (método, monto, propina, referencia, desglose mixto), generar factura (cliente opcional), cierre atómico de mesa (pagar + facturar + liberar en uno).
+- **Cierre atómico**: el botón "Cerrar mesa" solo aparece cuando el usuario tiene ambos permisos (`pagos:write` y `facturas:write`).
+- **Actualizaciones optimistas**: tras registrar pago, factura o cierre, la lista de pedidos pendientes se recarga y el modal se cierra.
+- **Errores en banner superior**: nunca `alert()`.
+- **Fallback demo**: si la API falla, la UI muestra datos de `demo-data.ts` con el aviso "La API no está disponible: se muestran datos de demostración".
 
 \## Pedidos (F-013)
 
