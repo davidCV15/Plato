@@ -21,7 +21,7 @@ RDS = 'app.abc123.us-east-1.rds.amazonaws.com'
 def ejecutar_hook(entrada):
     """Corre el hook como lo hace el harness: JSON por stdin; la salida se lee como UTF-8."""
     return subprocess.run([sys.executable, HOOK], input=entrada, capture_output=True,
-                          text=True, encoding='utf-8')
+                          text=True, encoding='utf-8', timeout=60)
 
 
 def correr(comando, cwd='.'):
