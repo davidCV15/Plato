@@ -53,7 +53,7 @@ La web consume la API del lado del servidor (`API_URL`). Si la API no está
 disponible, el panel usa datos de demostración para no bloquear el desarrollo de
 la interfaz.
 
-## Estado actual (15-dic-2026)
+## Estado actual (30-dic-2026)
 
 ### Backend — MVP Fase 1 **completo**
 
@@ -64,7 +64,7 @@ la interfaz.
 - **Pagos/Facturación**: registrar pagos, generar facturas, cierre atómico de mesa
 - Prisma schema: 14 modelos, 8 enums. Seed: 8 usuarios, 6 categorías, 24 productos, 10 mesas
 
-### Frontend — Fase 1 **en progreso**
+### Frontend — Fase 1 **completo**
 
 | Página | Estado | Commit / Historia |
 |--------|--------|-------------------|
@@ -72,7 +72,7 @@ la interfaz.
 | `/mesas` | Conectada a API + fallback demo | F-011 |
 | `/catalogo` | Conectada a API + fallback demo | F-012 |
 | `/pedidos` | Conectada a API + fallback demo | F-013 |
-| `/pagos` | Pendiente | — |
+| `/pagos` | Conectada a API + fallback demo | F-019 |
 
 Las reglas y patrones de UI (autenticación, modales, RBAC, fallback demo, etc.) viven en `frontend/src/AGENTS.md`; no se repiten aquí.
 
@@ -132,7 +132,7 @@ Error estándar: `{ "error": { "code": "...", "message": "..." } }`
 
 ## Siguientes pasos (post-MVP)
 
-1. **Frontend UI — Pagos:** Conectar `/pagos` a endpoints de pagos, facturación y cierre atómico de mesa.
+1. ~~Frontend UI — Pagos: Conectar `/pagos` a endpoints de pagos, facturación y cierre atómico de mesa.~~ (Hecho — F-019)
 2. **Caja y turnos:** Apertura/cierre de caja, arqueo, movimientos, diferencias (Fase 2).
 3. **Anulaciones con autorización:** Flujos de aprobación GERENTE/ADMIN (Fase 2).
 4. **Auditoría completa:** Log automático en todas las escrituras sensibles (Fase 2).
